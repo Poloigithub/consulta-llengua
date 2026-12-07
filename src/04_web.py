@@ -1,0 +1,367 @@
+"""Paso 04: Genera web/datos.js con todas las series, tablas y el buscador de municipios y centros."""
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pandas as pd
+
+from comun import DATA_PROC, TABLAS, WEB
+
+PROV_CORTA = {
+    "Alacant/Alicante": "Alacant",
+    "Castelló/Castellón": "Castelló",
+    "València/Valencia": "València",
+    "Alacant": "Alacant",
+    "Castelló": "Castelló",
+    "València": "València",
+    "ALICANTE": "Alacant",
+    "CASTELLÓN": "Castelló",
+    "VALENCIA": "València",
+}
+
+
+def main() -> None:
+    df_prov = pd.read_csv(DATA_PROC / "votos_por_provincia.csv")
+    df_com = pd.read_csv(DATA_PROC / "votos_por_comarca.csv")
+    df_mun_arm = pd.read_csv(DATA_PROC / "votos_por_localidad_armonizada.csv")
+    df_cen = pd.read_csv(DATA_PROC / "resultados_centros_cursos.csv")
+    df_cra = pd.read_csv(DATA_PROC / "resultados_cra_aularios.csv")
+
+    t_tam = pd.read_csv(TABLAS / "04_gradiente_tamano_localidad.csv")
+    t_tit = pd.read_csv(TABLAS / "06_brecha_titularidad.csv")
+    t_cur = pd.read_csv(TABLAS / "07_evolucion_cursos_y_composicion.csv")
+    t_pol = pd.read_csv(TABLAS / "08_distribucion_aulas_anexo1.csv")
+
+    tot_val = int(df_prov["votos_valenciano"].sum())
+    tot_cas = int(df_prov["votos_castellano"].sum())
+    tot = tot_val + tot_cas
+
+    # 1. Provincias + Total
+    provincias = [
+        {
+            "l": "Comunitat Valenciana",
+            "v": round(tot_val / tot * 100, 2),
+            "cas": round(tot_cas / tot * 100, 2),
+            "votos_val": tot_val,
+            "votos_cas": tot_cas,
+            "n": tot,
+            "destacar": True,
+        }
+    ]
+    for _, r in df_prov.sort_values("pct_valenciano", ascending=False).iterrows():
+        provincias.append({
+            "l": PROV_CORTA[r["provincia"]],
+            "v": round(float(r["pct_valenciano"]), 2),
+            "cas": round(float(r["pct_castellano"]), 2),
+            "votos_val": int(r["votos_valenciano"]),
+            "votos_cas": int(r["votos_castellano"]),
+            "n": int(r["votos_totales"]),
+            "destacar": False,
+        })
+
+    # 2. Comarcas (33)
+    comarcas = []
+    for _, r in df_com.sort_values("pct_valenciano", ascending=False).iterrows():
+        comarcas.append({
+            "l": r["comarca"],
+            "prov": PROV_CORTA[r["provincia"]],
+            "pred": r["predominio_comarca"],
+            "v": round(float(r["pct_valenciano"]), 2),
+            "cas": round(float(r["pct_castellano"]), 2),
+            "votos_val": int(r["votos_valenciano"]),
+            "votos_cas": int(r["votos_castellano"]),
+            "n": int(r["votos_totales"]),
+        })
+
+    # 3. Gradiente tamaño localidad
+    etiquetas_cortas_tam = [
+        "< 100 votos (245 pueblos)",
+        "100 – 499 votos (148 loc.)",
+        "500 – 1.999 votos (102 loc.)",
+        "2.000 – 9.999 votos (30 ciudades)",
+        "≥ 10.000 votos (4 grandes urbes)",
+    ]
+    tamano = []
+    for etq, (_, r) in zip(etiquetas_cortas_tam, t_tam.iterrows()):
+        tamano.append({
+            "l": etq,
+            "v": round(float(r["pct_valenciano"]), 2),
+            "cas": round(float(r["pct_castellano"]), 2),
+            "votos_val": int(r["votos_valenciano"]),
+            "votos_cas": int(r["votos_castellano"]),
+            "n": int(r["votos_totales"]),
+            "n_loc": int(r["n_localidades"]),
+            "mayoria_val": int(r["localidades_mayoria_val"]),
+            "peso": round(float(r["peso_votos_pct"]), 2),
+        })
+
+    # 4. Las 15 mayores ciudades (armonizadas)
+    ciudades15 = []
+    for _, r in df_mun_arm.sort_values("votos_totales", ascending=False).head(15).iterrows():
+        ciudades15.append({
+            "l": r["localidad"].title().replace("De La", "de la").replace("Del ", "del ").replace("D'", "d'"),
+            "raw": r["localidad"],
+            "prov": PROV_CORTA[r["provincia"]],
+            "v": round(float(r["pct_valenciano"]), 2),
+            "cas": round(float(r["pct_castellano"]), 2),
+            "votos_val": int(r["votos_valenciano"]),
+            "votos_cas": int(r["votos_castellano"]),
+            "n": int(r["votos_totales"]),
+        })
+
+    # Contraste áreas metropolitanas: capital vs entorno comarcal
+    areas_metro = [
+        {"grupo": "Área de València", "l": "València (ciudad)", "v": 34.26, "n": 45498, "destacar": True},
+        {"grupo": "Área de València", "l": "L'Horta Nord", "v": 55.26, "n": 21452, "destacar": False},
+        {"grupo": "Área de València", "l": "El Camp de Túria", "v": 59.41, "n": 11115, "destacar": False},
+        {"grupo": "Área de València", "l": "L'Horta Sud", "v": 64.92, "n": 32846, "destacar": False},
+        {"grupo": "Área de Alacant-Elx", "l": "Alacant (ciudad)", "v": 16.55, "n": 23144, "destacar": True},
+        {"grupo": "Área de Alacant-Elx", "l": "Resto de L'Alacantí", "v": 40.58, "n": 11211, "destacar": False},
+        {"grupo": "Área de Alacant-Elx", "l": "Elx (municipio)", "v": 42.79, "n": 15336, "destacar": False},
+        {"grupo": "Área de Alacant-Elx", "l": "L'Alcoià (interior)", "v": 60.09, "n": 8858, "destacar": False},
+        {"grupo": "Área de Castelló", "l": "Castelló de la Plana", "v": 60.70, "n": 12528, "destacar": True},
+        {"grupo": "Área de Castelló", "l": "Resto de La Plana Alta", "v": 78.15, "n": 6481, "destacar": False},
+        {"grupo": "Área de Castelló", "l": "La Plana Baixa", "v": 75.74, "n": 14379, "destacar": False},
+    ]
+
+    # 5. Titularidad por provincia y en 12 grandes ciudades mixtas
+    titularidad_ambito = {
+        "categorias": ["Comunitat Valenciana", "Castelló", "València", "Alacant"],
+        "series": [
+            {"nombre": "Red pública", "valores": []},
+            {"nombre": "Privada / concertada", "valores": []},
+        ],
+    }
+    mapa_tit = {r["ambito"]: r for _, r in t_tit.iterrows()}
+    for clave, etq in [
+        ("Total Comunitat Valenciana", "Comunitat Valenciana"),
+        ("Provincia: Castelló", "Castelló"),
+        ("Provincia: València", "València"),
+        ("Provincia: Alacant", "Alacant"),
+    ]:
+        r = mapa_tit[clave]
+        titularidad_ambito["series"][0]["valores"].append({
+            "v": float(r["media_val_publico"]),
+            "n": int(r["centros_publicos"]),
+            "extra": f"Brecha intra-localidad: +{r['brecha_intralocalidad_pp']:.1f} p.".replace(".", ","),
+        })
+        titularidad_ambito["series"][1]["valores"].append({
+            "v": float(r["media_val_priv_conc"]),
+            "n": int(r["centros_priv_conc"]),
+            "extra": f"En {int(r['localidades_mixtas'])} localidades con ambas redes",
+        })
+
+    ciudades_clave = [
+        ("VALÈNCIA", "València"),
+        ("ALACANT", "Alacant"),
+        ("ELX", "Elx"),
+        ("CASTELLÓ DE LA PLANA", "Castelló de la Plana"),
+        ("TORRENT", "Torrent"),
+        ("ALCOI", "Alcoi"),
+        ("GANDIA", "Gandia"),
+        ("VILA-REAL", "Vila-real"),
+        ("BENIDORM", "Benidorm"),
+        ("SAGUNT", "Sagunt"),
+        ("PATERNA", "Paterna"),
+        ("ONTINYENT", "Ontinyent"),
+    ]
+    tit_ciudades = {
+        "categorias": [],
+        "series": [
+            {"nombre": "Red pública", "valores": []},
+            {"nombre": "Privada / concertada", "valores": []},
+        ],
+    }
+    for raw_c, nombre_c in ciudades_clave:
+        sub = df_cen[df_cen["localidad"] == raw_c]
+        pub = sub[sub["titularidad"] == "Público"]
+        priv = sub[sub["titularidad"] == "Privado/Concertado"]
+        if len(pub) and len(priv):
+            tit_ciudades["categorias"].append(nombre_c)
+            tit_ciudades["series"][0]["valores"].append({
+                "v": round(float(pub["pct_valenciano"].mean()), 2),
+                "n": int(pub["cod_centro"].nunique()),
+            })
+            tit_ciudades["series"][1]["valores"].append({
+                "v": round(float(priv["pct_valenciano"].mean()), 2),
+                "n": int(priv["cod_centro"].nunique()),
+            })
+
+    # 6. Evolución cursos (1..13)
+    cursos_etiquetas = list(t_cur["curso"])
+    series_cursos = [
+        {
+            "nombre": "Media bruta (todos)",
+            "puntos": [
+                {"x": int(r["orden_curso"]), "y": float(r["media_val_bruta"]), "n": int(r["n_cursos_total"])}
+                for _, r in t_cur.iterrows()
+            ],
+        },
+        {
+            "nombre": "Red pública",
+            "puntos": [
+                {"x": int(r["orden_curso"]), "y": float(r["media_val_publica"])}
+                for _, r in t_cur.iterrows()
+            ],
+        },
+        {
+            "nombre": "Pública (municipios con IES)",
+            "puntos": [
+                {"x": int(r["orden_curso"]), "y": float(r["media_val_publica_municipios_con_ies"])}
+                for _, r in t_cur.iterrows()
+            ],
+        },
+        {
+            "nombre": "Privada / concertada",
+            "puntos": [
+                {"x": int(r["orden_curso"]), "y": float(r["media_val_privada"])}
+                for _, r in t_cur.iterrows()
+                if not pd.isna(r["media_val_privada"])
+            ],
+        },
+    ]
+    peso_privada_etapa = [
+        {"l": "Infantil (2 a 5 años)", "v": round(float((df_cen[df_cen["nivel"] == "INF"]["titularidad"] == "Privado/Concertado").mean() * 100), 2)},
+        {"l": "Primaria (1.º a 6.º)", "v": round(float((df_cen[df_cen["nivel"] == "PRI"]["titularidad"] == "Privado/Concertado").mean() * 100), 2)},
+        {"l": "ESO (1.º a 3.º)", "v": round(float((df_cen[df_cen["nivel"] == "ESO"]["titularidad"] == "Privado/Concertado").mean() * 100), 2)},
+    ]
+
+    # 7. Polarización en las aulas (total, pública y privada)
+    tot_pub = int(t_pol["cursos_publicos"].sum())
+    tot_priv = int(t_pol["cursos_priv_conc"].sum())
+    polarizacion = {
+        "total": [
+            {"l": r["tramo"], "v": round(float(r["pct_sobre_total"]), 2), "n": int(r["cursos_total"]),
+             "col": 1 if i < 4 else (2 if i == 4 else 0)}
+            for i, (_, r) in enumerate(t_pol.iterrows())
+        ],
+        "publico": [
+            {"l": r["tramo"], "v": round(int(r["cursos_publicos"]) / tot_pub * 100, 2), "n": int(r["cursos_publicos"]),
+             "col": 1 if i < 4 else (2 if i == 4 else 0)}
+            for i, (_, r) in enumerate(t_pol.iterrows())
+        ],
+        "privado": [
+            {"l": r["tramo"], "v": round(int(r["cursos_priv_conc"]) / tot_priv * 100, 2), "n": int(r["cursos_priv_conc"]),
+             "col": 1 if i < 4 else (2 if i == 4 else 0)}
+            for i, (_, r) in enumerate(t_pol.iterrows())
+        ],
+    }
+
+    # 8. CRA por ámbito lingüístico + ejemplos rurales de zona castellana con mayoría valenciana
+    cra_resumen = []
+    for amb, etq in [("V", "CRA en ámbito valenciano (88 aularios)"), ("C", "CRA en ámbito castellano (50 aularios)")]:
+        sub = df_cra[df_cra["ambito_linguistico"] == amb]
+        cra_resumen.append({
+            "l": etq,
+            "v": round(float(sub["pct_valenciano"].mean()), 2),
+            "mediana": round(float(sub["pct_valenciano"].median()), 2),
+            "n": int(len(sub)),
+        })
+    pueblos_interior_c = []
+    for loc_name, com_label in [
+        ("SOT DE FERRER", "Sot de Ferrer (Alto Palancia)"),
+        ("CORTES DE PALLÁS", "Cortes de Pallás (Cofrentes-Ayora)"),
+        ("CASAS BAJAS", "Casas Bajas (Rincón de Ademuz)"),
+        ("BUGARRA", "Bugarra (La Serranía)"),
+        ("ARAS DE LOS OLMOS", "Aras de los Olmos (La Serranía)"),
+        ("ALCUBLAS", "Alcublas (La Serranía)"),
+        ("ALPUENTE", "Alpuente (La Serranía)"),
+    ]:
+        fila = df_mun_arm[df_mun_arm["localidad"] == loc_name]
+        if len(fila):
+            r = fila.iloc[0]
+            pueblos_interior_c.append({
+                "l": com_label,
+                "v": round(float(r["pct_valenciano"]), 2),
+                "n": int(r["votos_totales"]),
+                "votos_val": int(r["votos_valenciano"]),
+                "votos_cas": int(r["votos_castellano"]),
+            })
+
+    # 9. Buscador ligero: 530 localidades armonizadas y 1.753 centros educativos
+    buscador_loc = []
+    for _, r in df_mun_arm.sort_values("votos_totales", ascending=False).iterrows():
+        buscador_loc.append([
+            PROV_CORTA[r["provincia"]],
+            r["localidad"],
+            int(r["votos_valenciano"]),
+            int(r["votos_castellano"]),
+            round(float(r["pct_valenciano"]), 2),
+        ])
+
+    piv_etapa = df_cen.pivot_table(index="cod_centro", columns="nivel", values="pct_valenciano", aggfunc="mean")
+    meta_cen = (
+        df_cen.groupby("cod_centro", as_index=False)
+        .agg(
+            provincia=("provincia", "first"),
+            comarca=("comarca", "first"),
+            localidad=("localidad", "first"),
+            nombre=("nombre_centro", "first"),
+            titularidad=("titularidad", "first"),
+            n_cursos=("curso", "count"),
+            media_val=("pct_valenciano", "mean"),
+        )
+        .sort_values(["provincia", "localidad", "nombre"])
+    )
+    buscador_cen = []
+    for _, r in meta_cen.iterrows():
+        cod = r["cod_centro"]
+        inf_v = round(float(piv_etapa.loc[cod, "INF"]), 1) if "INF" in piv_etapa.columns and not pd.isna(piv_etapa.loc[cod, "INF"]) else None
+        pri_v = round(float(piv_etapa.loc[cod, "PRI"]), 1) if "PRI" in piv_etapa.columns and not pd.isna(piv_etapa.loc[cod, "PRI"]) else None
+        eso_v = round(float(piv_etapa.loc[cod, "ESO"]), 1) if "ESO" in piv_etapa.columns and not pd.isna(piv_etapa.loc[cod, "ESO"]) else None
+        buscador_cen.append([
+            PROV_CORTA[r["provincia"]],
+            r["localidad"],
+            cod,
+            r["nombre"],
+            "Público" if r["titularidad"] == "Público" else "Priv./Conc.",
+            int(r["n_cursos"]),
+            round(float(r["media_val"]), 1),
+            inf_v,
+            pri_v,
+            eso_v,
+        ])
+
+    datos = {
+        "resumen": {
+            "votos_val": tot_val,
+            "votos_cas": tot_cas,
+            "votos_tot": tot,
+            "pct_val": round(tot_val / tot * 100, 2),
+            "pct_cas": round(tot_cas / tot * 100, 2),
+            "dif_votos": tot_val - tot_cas,
+            "n_centros": int(df_cen["cod_centro"].nunique()),
+            "n_cursos": int(len(df_cen)),
+            "n_localidades": int(len(df_mun_arm)),
+            "n_localidades_val": int((df_mun_arm["pct_valenciano"] > 50).sum()),
+            "n_comarcas": int(len(df_com)),
+            "n_comarcas_val": int((df_com["pct_valenciano"] > 50).sum()),
+        },
+        "provincias": provincias,
+        "comarcas": comarcas,
+        "tamano": tamano,
+        "ciudades15": ciudades15,
+        "areas_metro": areas_metro,
+        "titularidad_ambito": titularidad_ambito,
+        "titularidad_ciudades": tit_ciudades,
+        "cursos_etiquetas": cursos_etiquetas,
+        "series_cursos": series_cursos,
+        "peso_privada_etapa": peso_privada_etapa,
+        "polarizacion": polarizacion,
+        "cra_resumen": cra_resumen,
+        "pueblos_interior_c": pueblos_interior_c,
+        "localidades": buscador_loc,
+        "centros": buscador_cen,
+    }
+
+    contenido = "/* Generado automáticamente por src/04_web.py — no editar a mano. */\nwindow.DATOS = " + json.dumps(
+        datos, ensure_ascii=False, separators=(",", ":")
+    ) + ";\n"
+    salida = WEB / "datos.js"
+    salida.write_text(contenido, encoding="utf-8")
+    print(f"Generado {salida} ({salida.stat().st_size:,} bytes).")
+
+
+if __name__ == "__main__":
+    main()

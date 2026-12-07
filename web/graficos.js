@@ -1,0 +1,250 @@
+/* Gráficos SVG de la web (sin dependencias externas).
+ * Tipos: apiladas (100 % valenciano vs castellano), barras (horizontales con línea de referencia opcional),
+ * grupos (barras agrupadas por red escolar) y lineas (evolución por curso con marcas de etapa).
+ * Datos: window.DATOS (web/datos.js), generado por src/04_web.py. */
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const color = (i) => css(`--serie-${i + 1}`);
+  const fmt = (v, dec = 1) =>
+    v == null ? "—" : v.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const fmtN = (n) => (n == null ? "" : Math.round(n).toLocaleString("es-ES"));
+
+  const tip = document.createElement("div");
+  tip.className = "tooltip";
+  tip.setAttribute("role", "status");
+  document.body.appendChild(tip);
+
+  function mostrar(ev, html) {
+    tip.innerHTML = html;
+    tip.style.opacity = 1;
+    const p = ev.touches ? ev.touches[0] : ev;
+    const x = Math.min(p.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    const y = Math.max(p.clientY - tip.offsetHeight - 12, 8);
+    tip.style.left = Math.max(8, x) + "px";
+    tip.style.top = y + "px";
+  }
+  const ocultar = () => (tip.style.opacity = 0);
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function texto(parent, x, y, t, attrs = {}) {
+    const e = el("text", Object.assign({ x, y }, attrs), parent);
+    e.textContent = t;
+    return e;
+  }
+  const medir = (cont) => Math.max(280, Math.round(cont.getBoundingClientRect().width) || 740);
+
+  function lienzo(cont, alto, etiqueta, anchoFijo) {
+    cont.innerHTML = "";
+    const ancho = anchoFijo || medir(cont);
+    const svg = el("svg", { viewBox: `0 0 ${ancho} ${alto}`, role: "img", "aria-label": etiqueta || "" }, cont);
+    return { svg, ancho };
+  }
+
+  function leyenda(cont, nombres, colores) {
+    const l = document.createElement("div");
+    l.className = "leyenda";
+    nombres.forEach((n, i) => {
+      const s = document.createElement("span");
+      s.innerHTML = `<i style="background:${colores[i]}"></i>${n}`;
+      l.appendChild(s);
+    });
+    cont.prepend(l);
+  }
+
+  function bindTip(nodo, html) {
+    nodo.addEventListener("mousemove", (e) => mostrar(e, html));
+    nodo.addEventListener("touchstart", (e) => mostrar(e, html), { passive: true });
+    nodo.addEventListener("mouseleave", ocultar);
+  }
+
+  /* ---------- Barras apiladas al 100 % (Valenciano vs Castellano) ---------- */
+  function apiladas(cont, datos, o = {}) {
+    if (!cont) return;
+    const ancho0 = medir(cont);
+    const arriba = (o.izq || 175) > ancho0 * 0.42;
+    const sube = arriba ? 16 : 0;
+    const altoB = o.altoBarra || 22;
+    const fila = altoB + (o.sep || 10) + sube;
+    const m = { t: 8, r: 12, b: 26, l: arriba ? 4 : o.izq || 175 };
+    const alto = m.t + m.b + datos.length * fila;
+    const { svg, ancho } = lienzo(cont, alto, o.etiqueta, ancho0);
+    const X = (v) => m.l + (v / 100) * (ancho - m.l - m.r);
+    const cVal = color(0), cCas = color(1);
+
+    [0, 25, 50, 75, 100].forEach((v) => {
+      el("line", { x1: X(v), x2: X(v), y1: m.t, y2: alto - m.b, class: v === 50 ? "ref" : "rejilla" }, svg);
+      texto(svg, X(v), alto - m.b + 16, v + " %", { class: "eje", "text-anchor": v === 100 ? "end" : v === 0 ? "start" : "middle" });
+    });
+
+    datos.forEach((d, i) => {
+      const yc = m.t + i * fila, y = yc + sube;
+      const g = el("g", { class: "barra" }, svg);
+      el("rect", { x: 0, y: yc, width: ancho, height: fila, fill: "transparent" }, g);
+      const clsEtq = "etiqueta" + (d.destacar ? " destacada" : "");
+      if (arriba) texto(g, m.l, yc + 13, d.l, { class: clsEtq });
+      else texto(g, m.l - 8, y + altoB / 2 + 4, d.l, { class: clsEtq, "text-anchor": "end" });
+
+      const wVal = Math.max(0, X(d.v) - m.l);
+      const wCas = Math.max(0, X(100) - X(d.v));
+      el("rect", { x: m.l, y, width: wVal, height: altoB, rx: 3, fill: cVal, class: "activo" }, g);
+      el("rect", { x: X(d.v), y, width: wCas, height: altoB, rx: 3, fill: cCas, class: "activo" }, g);
+
+      if (wVal > 46) texto(g, m.l + wVal / 2, y + altoB / 2 + 4, fmt(d.v, 1) + " %", { class: "valor blanco", "text-anchor": "middle" });
+      if (wCas > 46) texto(g, X(d.v) + wCas / 2, y + altoB / 2 + 4, fmt(100 - d.v, 1) + " %", { class: "valor blanco", "text-anchor": "middle" });
+
+      const detVotos = d.votos_val != null
+        ? `<br>Valenciano: <b>${fmt(d.v, 2)} %</b> (${fmtN(d.votos_val)} votos)<br>Castellano: <b>${fmt(100 - d.v, 2)} %</b> (${fmtN(d.votos_cas)} votos)<br>Total: ${fmtN(d.n)} votos`
+        : `<br>Valenciano: <b>${fmt(d.v, 2)} %</b> · Castellano: <b>${fmt(100 - d.v, 2)} %</b>`;
+      const extra = d.pred ? `<br>Predominio legal: ${d.pred}` : "";
+      bindTip(g, `<b>${d.l}</b>${d.prov ? " (" + d.prov + ")" : ""}${detVotos}${extra}`);
+    });
+
+    // Redibujar la línea del 50 % por encima de las barras para lectura inmediata
+    el("line", { x1: X(50), x2: X(50), y1: m.t, y2: alto - m.b, class: "ref" }, svg);
+    leyenda(cont, ["Valenciano", "Castellano"], [cVal, cCas]);
+  }
+
+  /* ---------- Barras horizontales simples ---------- */
+  function barras(cont, datos, o = {}) {
+    if (!cont) return;
+    const ancho0 = medir(cont);
+    const arriba = (o.izq || 195) > ancho0 * 0.42;
+    const sube = arriba ? 15 : 0;
+    const altoB = o.altoBarra || 18;
+    const fila = altoB + (o.sep || 8) + sube;
+    const m = { t: 6, r: 64, b: 26, l: arriba ? 4 : o.izq || 195 };
+    const alto = m.t + m.b + datos.length * fila;
+    const { svg, ancho } = lienzo(cont, alto, o.etiqueta, ancho0);
+    const vmax = o.max ?? Math.min(100, Math.ceil(Math.max(...datos.map((d) => d.v), 10) / 10) * 10);
+    const X = (v) => m.l + (v / vmax) * (ancho - m.l - m.r);
+    const paso = o.paso || (vmax >= 80 ? 25 : vmax >= 40 ? 10 : 5);
+
+    for (let v = 0; v <= vmax + 1e-9; v += paso) {
+      el("line", { x1: X(v), x2: X(v), y1: m.t, y2: alto - m.b, class: v === o.ref ? "ref" : "rejilla" }, svg);
+      texto(svg, X(v), alto - m.b + 16, fmt(v, 0) + (o.unidad ?? " %"), { class: "eje", "text-anchor": "middle" });
+    }
+    if (o.ref != null && o.ref <= vmax) {
+      el("line", { x1: X(o.ref), x2: X(o.ref), y1: m.t, y2: alto - m.b, class: "ref" }, svg);
+    }
+
+    datos.forEach((d, i) => {
+      const yc = m.t + i * fila, y = yc + sube;
+      const g = el("g", { class: "barra" }, svg);
+      el("rect", { x: 0, y: yc, width: ancho, height: fila, fill: "transparent" }, g);
+      const clsEtq = "etiqueta" + (d.destacar ? " destacada" : "");
+      if (arriba) texto(g, m.l, yc + 12, d.l, { class: clsEtq });
+      else texto(g, m.l - 8, y + altoB / 2 + 4, d.l, { class: clsEtq, "text-anchor": "end" });
+
+      const c = d.col != null ? color(d.col) : o.colorear50 ? (d.v >= 50 ? color(0) : color(1)) : color(0);
+      el("rect", { x: m.l, y: y + 1, width: Math.max(0, X(d.v) - m.l), height: altoB - 2, rx: 2.5, fill: c, class: "activo" }, g);
+      texto(g, X(d.v) + 6, y + altoB / 2 + 4, fmt(d.v, o.dec ?? 1) + (o.unidad ?? " %"), {
+        class: "valor pequeno" + (d.destacar ? " destacada" : ""),
+      });
+
+      const nInfo = d.votos_val != null
+        ? `<br>Valenciano: ${fmtN(d.votos_val)} · Castellano: ${fmtN(d.votos_cas)} (${fmtN(d.n)} votos)`
+        : d.n != null
+        ? `<br>n = ${fmtN(d.n)}${o.nSufijo || ""}`
+        : "";
+      bindTip(g, `<b>${d.l}</b><br><b>${fmt(d.v, 2)}${o.unidad ?? " %"}</b>${nInfo}`);
+    });
+  }
+
+  /* ---------- Barras agrupadas (Pública vs Privada/Concertada) ---------- */
+  function grupos(cont, datos, o = {}) {
+    if (!cont) return;
+    const ancho0 = medir(cont);
+    const arriba = (o.izq || 170) > ancho0 * 0.42;
+    const sube = arriba ? 16 : 0;
+    const ns = datos.series.length, altoB = o.altoBarra || 15, sep = 12;
+    const fila = ns * altoB + sep + sube;
+    const m = { t: 6, r: 64, b: 26, l: arriba ? 4 : o.izq || 170 };
+    const alto = m.t + m.b + datos.categorias.length * fila;
+    const { svg, ancho } = lienzo(cont, alto, o.etiqueta, ancho0);
+    const vmax = o.max ?? 100;
+    const X = (v) => m.l + (v / vmax) * (ancho - m.l - m.r);
+
+    [0, 25, 50, 75, 100].filter((v) => v <= vmax).forEach((v) => {
+      el("line", { x1: X(v), x2: X(v), y1: m.t, y2: alto - m.b, class: v === 50 ? "ref" : "rejilla" }, svg);
+      texto(svg, X(v), alto - m.b + 16, v + " %", { class: "eje", "text-anchor": "middle" });
+    });
+
+    const cols = datos.series.map((_, i) => color(o.colores ? o.colores[i] : i));
+    datos.categorias.forEach((cat, i) => {
+      const yc = m.t + i * fila, y0 = yc + sube;
+      if (arriba) texto(svg, m.l, yc + 13, cat, { class: "etiqueta" });
+      else texto(svg, m.l - 8, y0 + (ns * altoB) / 2 + 4, cat, { class: "etiqueta", "text-anchor": "end" });
+
+      datos.series.forEach((s, j) => {
+        const d = s.valores[i];
+        if (!d || d.v == null) return;
+        const y = y0 + j * altoB;
+        const g = el("g", { class: "barra" }, svg);
+        el("rect", { x: m.l, y, width: ancho - m.l, height: altoB, fill: "transparent" }, g);
+        el("rect", { x: m.l, y: y + 1, width: Math.max(0, X(d.v) - m.l), height: altoB - 2, rx: 2, fill: cols[j], class: "activo" }, g);
+        texto(g, X(d.v) + 5, y + altoB / 2 + 4, fmt(d.v, 1) + " %", { class: "valor pequeno" });
+        const extra = d.extra ? `<br>${d.extra}` : "";
+        const nTxt = d.n != null ? `<br>${fmtN(d.n)} centros` : "";
+        bindTip(g, `<b>${cat}</b> · ${s.nombre}<br>Valenciano medio: <b>${fmt(d.v, 2)} %</b>${nTxt}${extra}`);
+      });
+    });
+    leyenda(cont, datos.series.map((s) => s.nombre), cols);
+  }
+
+  /* ---------- Líneas (evolución 2INF a 3ESO) ---------- */
+  function lineas(cont, series, o = {}) {
+    if (!cont) return;
+    const alto = o.alto || 320;
+    const m = { t: 18, r: 22, b: 36, l: 44 };
+    const { svg, ancho } = lienzo(cont, alto, o.etiqueta);
+    const pts = series.flatMap((s) => s.puntos);
+    const x0 = o.xmin ?? Math.min(...pts.map((p) => p.x));
+    const x1 = o.xmax ?? Math.max(...pts.map((p) => p.x));
+    const ymin = o.ymin ?? 20, ymax = o.ymax ?? 70;
+    const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (ancho - m.l - m.r);
+    const Y = (v) => alto - m.b - ((v - ymin) / (ymax - ymin)) * (alto - m.t - m.b);
+
+    for (let v = ymin; v <= ymax + 1e-9; v += (o.paso || 10)) {
+      el("line", { x1: m.l, x2: ancho - m.r, y1: Y(v), y2: Y(v), class: v === 50 ? "ref" : "rejilla" }, svg);
+      texto(svg, m.l - 6, Y(v) + 4, v + " %", { class: "eje", "text-anchor": "end" });
+    }
+
+    const etiquetasX = o.etiquetasX || [];
+    etiquetasX.forEach((etq, idx) => {
+      const xv = idx + 1;
+      if (ancho < 460 && idx % 2 === 1 && idx !== etiquetasX.length - 1) return;
+      texto(svg, X(xv), alto - m.b + 18, etq, { class: "eje", "text-anchor": "middle" });
+    });
+
+    (o.marcas || []).forEach((mk) => {
+      el("line", { x1: X(mk.x), x2: X(mk.x), y1: m.t, y2: alto - m.b, class: "marca" }, svg);
+      texto(svg, X(mk.x) + 5, m.t + 11, mk.t, { class: "eje nota" });
+    });
+
+    const cols = series.map((_, i) => color(o.colores ? o.colores[i] : i));
+    series.forEach((s, i) => {
+      const c = cols[i];
+      const dPath = s.puntos.map((p, k) => `${k === 0 ? "M" : "L"}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ");
+      el("path", {
+        d: dPath, fill: "none", stroke: c, "stroke-width": o.punteada && o.punteada[i] ? 2.1 : 2.5,
+        "stroke-dasharray": o.punteada && o.punteada[i] ? "5 3" : "",
+      }, svg);
+      s.puntos.forEach((p) => {
+        const g = el("g", { class: "punto" }, svg);
+        el("circle", { cx: X(p.x), cy: Y(p.y), r: 11, fill: "transparent" }, g);
+        el("circle", { cx: X(p.x), cy: Y(p.y), r: 3.8, fill: c, stroke: css("--fondo"), "stroke-width": 1.5 }, g);
+        const nomCurso = etiquetasX[p.x - 1] || p.x;
+        bindTip(g, `<b>${nomCurso}</b> · ${s.nombre}<br>Valenciano medio: <b>${fmt(p.y, 2)} %</b>`);
+      });
+    });
+    leyenda(cont, series.map((s) => s.nombre), cols);
+  }
+
+  window.G = { apiladas, barras, grupos, lineas, fmt, fmtN };
+})();

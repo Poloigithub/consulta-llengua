@@ -1,0 +1,226 @@
+"""Paso 02: Generación de todas las tablas analíticas (CSV y Markdown) en output/tablas/."""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from comun import DATA_PROC, guardar_tabla
+
+
+def main() -> None:
+    df_prov = pd.read_csv(DATA_PROC / "votos_por_provincia.csv")
+    df_com = pd.read_csv(DATA_PROC / "votos_por_comarca.csv")
+    df_mun_arm = pd.read_csv(DATA_PROC / "votos_por_localidad_armonizada.csv")
+    df_cen = pd.read_csv(DATA_PROC / "resultados_centros_cursos.csv")
+    df_cra = pd.read_csv(DATA_PROC / "resultados_cra_aularios.csv")
+
+    # 1. Resumen autonómico y provincial
+    tot_val = int(df_prov["votos_valenciano"].sum())
+    tot_cas = int(df_prov["votos_castellano"].sum())
+    tot = tot_val + tot_cas
+    t_prov = pd.concat([
+        df_prov,
+        pd.DataFrame([{
+            "provincia": "Total Comunitat Valenciana",
+            "votos_valenciano": tot_val,
+            "votos_castellano": tot_cas,
+            "votos_totales": tot,
+            "pct_valenciano": round(tot_val / tot * 100, 2),
+            "pct_castellano": round(tot_cas / tot * 100, 2),
+        }]),
+    ], ignore_index=True)
+    t_prov["peso_sobre_total_pct"] = (t_prov["votos_totales"] / tot * 100).round(2)
+    t_prov["diferencia_votos_val_menos_cas"] = t_prov["votos_valenciano"] - t_prov["votos_castellano"]
+    guardar_tabla(
+        t_prov,
+        "01_resumen_provincias",
+        "Resultados oficiales por provincia y total de la Comunitat Valenciana",
+        "Fuente: Conselleria d'Educació, Cultura, Universitats i Ocupació (`resum_provincies.pdf`). Votos individuales válidos emitidos.",
+    )
+
+    # 2. Las 33 comarcas ordenadas por % valenciano
+    t_com = df_com.sort_values("pct_valenciano", ascending=False).reset_index(drop=True)
+    t_com["peso_autonomico_pct"] = (t_com["votos_totales"] / tot * 100).round(2)
+    guardar_tabla(
+        t_com,
+        "02_resumen_comarcas",
+        "Resultados por comarca (33 demarcaciones comarcales)",
+        "Fuente: `resum_comarques.pdf`. Nota: la fuente oficial publica la ciudad de València separada del resto de L'Horta.",
+    )
+
+    # 3. Resultados según predominio lingüístico comarcal
+    t_pred = (
+        df_com.groupby("predominio_comarca", as_index=False)
+        .agg(
+            n_comarcas=("comarca", "count"),
+            votos_valenciano=("votos_valenciano", "sum"),
+            votos_castellano=("votos_castellano", "sum"),
+            votos_totales=("votos_totales", "sum"),
+        )
+    )
+    t_pred["pct_valenciano"] = (t_pred["votos_valenciano"] / t_pred["votos_totales"] * 100).round(2)
+    t_pred["pct_castellano"] = (t_pred["votos_castellano"] / t_pred["votos_totales"] * 100).round(2)
+    t_pred = t_pred.sort_values("pct_valenciano", ascending=False)
+    guardar_tabla(
+        t_pred,
+        "03_predominio_comarcal",
+        "Resultados agregados según el predominio lingüístico histórico de la comarca",
+        "Clasificación comarcal según el Título V de la Ley 4/1983 (LUEV). El Vinalopó Mitjà figura como mixta al integrar municipios de ambos predominios.",
+    )
+
+    # 4. Gradiente por tamaño electoral de la localidad (armonizada)
+    bins = [0, 100, 500, 2000, 10000, 100000]
+    labels = [
+        "Menos de 100 votos (pequeño/rural)",
+        "De 100 a 499 votos",
+        "De 500 a 1.999 votos",
+        "De 2.000 a 9.999 votos (ciudad media)",
+        "10.000 o más votos (4 grandes ciudades)",
+    ]
+    df_mun_arm["tramo_tamano"] = pd.cut(df_mun_arm["votos_totales"], bins=bins, labels=labels)
+    t_tam = (
+        df_mun_arm.groupby("tramo_tamano", observed=False, as_index=False)
+        .agg(
+            n_localidades=("localidad", "count"),
+            localidades_mayoria_val=("pct_valenciano", lambda s: int((s > 50).sum())),
+            votos_valenciano=("votos_valenciano", "sum"),
+            votos_castellano=("votos_castellano", "sum"),
+            votos_totales=("votos_totales", "sum"),
+        )
+    )
+    t_tam["pct_valenciano"] = (t_tam["votos_valenciano"] / t_tam["votos_totales"] * 100).round(2)
+    t_tam["pct_castellano"] = (t_tam["votos_castellano"] / t_tam["votos_totales"] * 100).round(2)
+    t_tam["peso_votos_pct"] = (t_tam["votos_totales"] / tot * 100).round(2)
+    guardar_tabla(
+        t_tam,
+        "04_gradiente_tamano_localidad",
+        "Elección de lengua base según el tamaño de la localidad",
+        "Fuente: `Resum_municipis_GVA.pdf` armonizado (unificando las entradas `CASTELLÓ DE LA PLANA` y `CASTELLÓN DE LA PLANA`, que suman 12.528 votos).",
+    )
+
+    # 5. Las 20 mayores localidades por volumen de votos
+    t_top20 = (
+        df_mun_arm.sort_values("votos_totales", ascending=False)
+        .head(20)[["provincia", "localidad", "votos_valenciano", "votos_castellano", "votos_totales", "pct_valenciano", "pct_castellano"]]
+        .reset_index(drop=True)
+    )
+    guardar_tabla(
+        t_top20,
+        "05_veinte_mayores_ciudades",
+        "Resultados en las 20 localidades con mayor número de votos emitidos",
+        "Fuente: `Resum_municipis_GVA.pdf` armonizado.",
+    )
+
+    # 6. Brecha por titularidad (Público vs Privado/Concertado): global, provincial e intra-localidad
+    rows_tit = []
+    for ambito, sub in [("Total Comunitat Valenciana", df_cen)] + [
+        (f"Provincia: {p}", df_cen[df_cen["provincia"] == p]) for p in ["Alacant", "Castelló", "València"]
+    ]:
+        pub = sub[sub["titularidad"] == "Público"]["pct_valenciano"]
+        priv = sub[sub["titularidad"] == "Privado/Concertado"]["pct_valenciano"]
+        piv = sub.pivot_table(index="localidad", columns="titularidad", values="pct_valenciano", aggfunc="mean").dropna()
+        intra = (piv["Público"] - piv["Privado/Concertado"]).mean() if len(piv) else np.nan
+        rows_tit.append({
+            "ambito": ambito,
+            "centros_publicos": int(sub[sub["titularidad"] == "Público"]["cod_centro"].nunique()),
+            "centros_priv_conc": int(sub[sub["titularidad"] == "Privado/Concertado"]["cod_centro"].nunique()),
+            "media_val_publico": round(pub.mean(), 2),
+            "media_val_priv_conc": round(priv.mean(), 2),
+            "brecha_bruta_pp": round(pub.mean() - priv.mean(), 2),
+            "localidades_mixtas": int(len(piv)),
+            "brecha_intralocalidad_pp": round(float(intra), 2),
+        })
+    t_tit = pd.DataFrame(rows_tit)
+    guardar_tabla(
+        t_tit,
+        "06_brecha_titularidad",
+        "Comparación entre red pública y privada-concertada (bruta e intra-localidad)",
+        "Unidad: promedio de `% votos valenciano` por `centro × curso`. La brecha intra-localidad compara centros públicos y privados/concertados ubicados en la misma localidad.",
+    )
+
+    # 7. Evolución por etapa y curso + descomposición del efecto composición
+    locs_con_ies = set(df_cen[(df_cen["nivel"] == "ESO") & (df_cen["titularidad"] == "Público")]["localidad"])
+    centros_3etapas = set(
+        df_cen.groupby("cod_centro")["nivel"].nunique().loc[lambda s: s == 3].index
+    )
+    rows_cur = []
+    for (orden, nivel, curso), g in df_cen.groupby(["orden_curso", "nivel", "curso"]):
+        pub = g[g["titularidad"] == "Público"]
+        priv = g[g["titularidad"] == "Privado/Concertado"]
+        pub_mismas_loc = pub[pub["localidad"].isin(locs_con_ies)]
+        priv_3e = priv[priv["cod_centro"].isin(centros_3etapas)]
+        rows_cur.append({
+            "orden_curso": int(orden),
+            "nivel": nivel,
+            "curso": curso,
+            "n_cursos_total": int(len(g)),
+            "peso_privada_pct": round(len(priv) / len(g) * 100, 2),
+            "media_val_bruta": round(g["pct_valenciano"].mean(), 2),
+            "media_val_publica": round(pub["pct_valenciano"].mean(), 2),
+            "media_val_publica_municipios_con_ies": round(pub_mismas_loc["pct_valenciano"].mean(), 2),
+            "media_val_privada": round(priv["pct_valenciano"].mean(), 2) if len(priv) else np.nan,
+            "media_val_privada_3etapas": round(priv_3e["pct_valenciano"].mean(), 2) if len(priv_3e) else np.nan,
+        })
+    t_cur = pd.DataFrame(rows_cur).sort_values("orden_curso")
+    guardar_tabla(
+        t_cur,
+        "07_evolucion_cursos_y_composicion",
+        "Evolución de Infantil (2 años) a 3.º de ESO y control del efecto composición",
+        "Muestra cómo la caída bruta en la ESO (-11 puntos respecto a 3 años) se explica casi por completo por el aumento del peso de los centros concertados (del 25 % al 46,5 % de los registros) y la concentración de los IES en cabeceras comarcales.",
+    )
+
+    # 8. Distribución por tramos en aulas y umbrales del Anexo I (Ley 1/2024)
+    bins_p = [-0.01, 0.0, 12.5, 25.0, 49.999, 50.0, 74.999, 87.499, 99.999, 100.0]
+    labels_p = [
+        "0 % valenciano (100 % castellano)",
+        "0,1 % – 12,5 % valenciano",
+        "12,5 % – 25,0 % valenciano",
+        "25,0 % – 49,9 % valenciano",
+        "50,0 % empate exacto",
+        "50,1 % – 74,9 % valenciano",
+        "75,0 % – 87,4 % valenciano",
+        "87,5 % – 99,9 % valenciano",
+        "100 % valenciano (0 % castellano)",
+    ]
+    tramos = pd.cut(df_cen["pct_valenciano"], bins=bins_p, labels=labels_p)
+    t_pol = (
+        df_cen.assign(tramo=tramos)
+        .groupby("tramo", observed=False, as_index=False)
+        .agg(
+            cursos_total=("pct_valenciano", "count"),
+            cursos_publicos=("titularidad", lambda s: int((s == "Público").sum())),
+            cursos_priv_conc=("titularidad", lambda s: int((s == "Privado/Concertado").sum())),
+        )
+    )
+    t_pol["pct_sobre_total"] = (t_pol["cursos_total"] / len(df_cen) * 100).round(2)
+    guardar_tabla(
+        t_pol,
+        "08_distribucion_aulas_anexo1",
+        "Distribución de los 14.489 cursos por tramos de consenso y umbrales del Anexo I",
+        "Los cortes del 12,5 %, 25 %, 50 %, 75 % y 87,5 % corresponden a los umbrales de asignación de unidades para niveles de 1, 2 y 4 líneas según el Anexo I de la Ley 1/2024.",
+    )
+
+    # 9. Centros Rurales Agrupados (CRA) por ámbito lingüístico y provincia
+    t_cra = (
+        df_cra.groupby(["ambito_linguistico", "provincia"], as_index=False)
+        .agg(
+            n_cras=("cod_centro", "nunique"),
+            n_aularios=("cod_aulario", "nunique"),
+            n_cursos=("pct_valenciano", "count"),
+            media_pct_valenciano=("pct_valenciano", lambda s: round(s.mean(), 2)),
+            mediana_pct_valenciano=("pct_valenciano", lambda s: round(s.median(), 2)),
+            cursos_mayoria_val_pct=("pct_valenciano", lambda s: round((s > 50).mean() * 100, 2)),
+        )
+    )
+    guardar_tabla(
+        t_cra,
+        "09_cra_ambito_linguistico",
+        "Resultados en los Centros Rurales Agrupados (CRA) por ámbito lingüístico y provincia",
+        "Fuente: `CRA3.xlsx` (46 CRA desglosados en 138 aularios municipales). `V` = predominio lingüístico valenciano; `C` = predominio lingüístico castellano.",
+    )
+
+    print("Generadas 9 tablas analíticas (CSV + Markdown) en output/tablas/.")
+
+
+if __name__ == "__main__":
+    main()

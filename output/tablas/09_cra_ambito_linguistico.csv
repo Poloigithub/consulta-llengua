@@ -1,0 +1,7 @@
+ambito_linguistico,provincia,n_cras,n_aularios,n_cursos,media_pct_valenciano,mediana_pct_valenciano,cursos_mayoria_val_pct
+C,ALICANTE,1,2,20,6.25,0.0,5.0
+C,CASTELLÓN,4,16,107,44.89,33.33,40.19
+C,VALENCIA,11,32,212,45.53,50.0,37.26
+V,ALICANTE,7,19,164,86.33,100.0,87.8
+V,CASTELLÓN,10,32,228,89.21,100.0,89.04
+V,VALENCIA,13,37,278,87.47,100.0,89.57

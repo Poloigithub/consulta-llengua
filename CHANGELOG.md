@@ -1,0 +1,24 @@
+# Changelog
+
+[← README](README.md)
+
+## 2026-12-07
+
+### Web interactiva para GitHub Pages (`web/`)
+- Creación de la publicación web siguiendo el diseño editorial y la arquitectura SVG sin dependencias de `afiliacion-sindical` (modo claro y oscuro automáticos, índice fijo, notas metodológicas, selectores interactivos y tooltips táctiles/ratón).
+- Siete secciones narrativas con gráficos interactivos: resultado global y provincial, explorador de las 33 comarcas (filtrable por provincia y predominio lingüístico), gradiente por tamaño urbano y áreas metropolitanas, brecha entre red pública y concertada-privada, descomposición de la evolución de Infantil a ESO, distribución por aulas según los umbrales del Anexo I (más escuela rural CRA) y **buscador instantáneo de las 530 localidades y los 1.753 centros educativos**.
+- `src/05_miniatura.py` genera `web/miniatura.png` (1200 × 630 px) para Open Graph y X (`summary_large_image`).
+- `.github/workflows/pages.yml` configurado para publicar automáticamente `web/` en `https://poloigithub.github.io/consulta-llengua/`.
+
+### Análisis estadístico, tablas e informe (`src/02`, `src/03`, `output/`)
+- Nueve tablas analíticas en CSV y Markdown (`output/tablas/01` a `09`) y seis gráficos estáticos (`output/graficos/01` a `06`).
+- Estimación de la brecha intra-localidad entre escuela pública y privada-concertada en las 118 localidades con presencia de ambas redes (+31,72 puntos a favor del valenciano en la pública).
+- Descomposición de la caída bruta del valenciano entre Infantil/Primaria y la ESO: identificación del efecto composición por concentración de IES comarcales y aumento del peso relativo de centros concertados en secundaria (del 25 % al 46,5 % de los cursos).
+- Análisis de los 46 Centros Rurales Agrupados (138 aularios) por ámbito lingüístico (`V` vs. `C`) y verificación cruzada del voto mayoritario al valenciano en municipios rurales de La Serranía y Alto Palancia.
+- Redacción del informe completo en [`output/informe.md`](output/informe.md).
+
+### Descarga, extracción, limpieza y validación (`src/00`, `src/01`, `docs/`)
+- Descarga de los 24 ficheros oficiales publicados por la Conselleria en `https://portal.edu.gva.es/consulta/es/resultados/` y generación de sumas criptográficas en `data/raw/SHA256SUMS`.
+- Extracción automatizada de los 3 resúmenes territoriales en PDF (`338.843` votos), los 9 libros `.xls` por provincia y etapa (`14.489` registros de `1.753` centros) y `CRA3.xlsx` (`1.009` registros en `138` aularios).
+- Detección y armonización de la partición oficial `CASTELLÓ DE LA PLANA` / `CASTELLÓN DE LA PLANA` (9.266 + 3.262 = 12.528 votos) y control de no duplicación de los 46 CRA entre tablas generales y tabla de aularios.
+- Documentación completa en [`docs/fuentes.md`](docs/fuentes.md), [`docs/metodologia.md`](docs/metodologia.md), [`docs/variables.md`](docs/variables.md), [`docs/decisiones.md`](docs/decisiones.md) y [`docs/validacion.md`](docs/validacion.md).

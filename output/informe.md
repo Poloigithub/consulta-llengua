@@ -1,0 +1,86 @@
+# Informe de resultados: la consulta de la lengua base en la Comunitat Valenciana
+
+[← README](../README.md) · [Metodología](../docs/metodologia.md) · [Tablas](tablas/) · [Gráficos](graficos/)
+
+## 1. Un empate autonómico que suma tres territorios opuestos
+
+En el conjunto de la Comunitat Valenciana se emitieron **338.843 votos válidos**: **171.226 a favor del valenciano (50,53 %)** y **167.617 a favor del castellano (49,47 %)**. La diferencia total es de solo **3.609 votos** (1,07 puntos porcentuales).
+
+![Resultados por provincia](graficos/01_provincias.png)
+
+Ese equilibrio autonómico no refleja una distribución homogénea del voto, sino la compensación aritmética entre tres provincias con comportamientos muy divergentes ([tabla 01](tablas/01_resumen_provincias.md)):
+
+- **Castelló / Castellón** (42.159 votos, 12,4 % del total): clara mayoría del **valenciano con un 70,50 %** (29.724 votos frente a 12.435, ventaja de +17.289 votos).
+- **València / Valencia** (169.846 votos, 50,1 % del total): mayoría del **valenciano con un 57,84 %** (98.233 frente a 71.613, ventaja de +26.620 votos).
+- **Alacant / Alicante** (126.838 votos, 37,4 % del total): mayoría amplia del **castellano con un 65,89 %** (83.569 frente a 43.269, ventaja de +40.300 votos para el castellano). Alicante concentra el **49,9 % de todos los votos al castellano** de la Comunitat Valenciana.
+
+## 2. Mapa comarcal y predominio lingüístico
+
+De las **33 demarcaciones comarcales** publicadas por la Conselleria ([tabla 02](tablas/02_resumen_comarcas.md)), el valenciano es mayoritario en **20** y el castellano en **13**.
+
+![Resultados en las 33 comarcas](graficos/02_comarcas.png)
+
+- **Máximos de elección del valenciano**: *L'Alt Maestrat* (**94,71 %**), *Els Ports* (**93,20 %**), *El Comtat* (**87,63 %**), *La Ribera Baixa* (**85,81 %**), *El Baix Maestrat* (**80,56 %**), *La Ribera Alta* (**80,49 %**) y *La Safor* (**79,37 %**).
+- **Máximos de elección del castellano**: *La Vega Baja / El Baix Segura* (**95,25 %** castellano), *La Plana de Utiel-Requena* (**92,96 %**), *El Valle de Cofrentes-Ayora* (**87,20 %**), *El Alto Vinalopó* (**83,17 %**), *L'Alacantí* (**75,61 %**) y *El Vinalopó Mitjà* (**74,67 %**).
+
+Al cruzar las comarcas con su **predominio lingüístico histórico** según la Ley d'Ús i Ensenyament del Valencià de 1983 ([tabla 03](tablas/03_predominio_comarcal.md)):
+- En las **22 demarcaciones de predominio valenciano** (287.224 votos, el 84,8 % del censo votante), el valenciano suma el **57,84 %**, pero pierde en tres grandes áreas urbanas de predominio legal valenciano: **L'Alacantí** (24,39 % valenciano), **València ciudad** (36,14 % en la demarcación comarcal) y **El Baix Vinalopó** (40,81 %).
+- En las **10 comarcas de predominio castellano** (39.173 votos), el castellano obtiene el **89,77 %** agregado (arrastrado por los 20.266 votos en castellano de La Vega Baja), pero en las comarcas rurales del interior de València y Castelló el valenciano registra apoyos sustanciales: **gana en La Serranía (51,97 % valenciano)** y supera el 28 % en *El Rincón de Ademuz* (36,25 %), *El Alto Mijares* (35,29 %), *La Hoya de Buñol* (33,17 %), *La Canal de Navarrés* (31,46 %) y *El Alto Palancia* (28,39 %).
+
+## 3. El gradiente urbano: pueblos, cinturones metropolitanos y capitales
+
+Tras armonizar la doble entrada administrativa de *Castelló de la Plana* y *Castellón de la Plana* (12.528 votos conjuntos), el valenciano vence en **369 de las 530 localidades (69,6 %)**, frente a 158 con mayoría en castellano y 2 empates exactos (*Bicorp* y *La Estación*).
+
+![Gradiente por tamaño de localidad](graficos/03_gradiente_urbano.png)
+
+Existe una relación inversa estricta entre tamaño demográfico y voto al valenciano ([tabla 04](tablas/04_gradiente_tamano_localidad.md)):
+- **Menos de 100 votos** (245 localidades): **66,71 %** valenciano.
+- **De 100 a 499 votos** (148 localidades): **62,78 %** valenciano.
+- **De 500 a 1.999 votos** (102 localidades): **60,58 %** valenciano.
+- **De 2.000 a 9.999 votos** (30 ciudades medias): **48,84 %** valenciano.
+- **10.000 o más votos** (las 4 grandes urbes, que concentran el **28,5 % de todos los votos** de la comunidad): **34,80 %** valenciano (**Alacant** 16,55 %; **València** 34,26 %; **Elx** 42,79 %; **Castelló de la Plana** 60,70 %).
+
+Destaca además una marcada **fractura intrametropolitana**: mientras el municipio de **València** vota un **34,26 %** de valenciano, su primera corona metropolitana vota mayoritariamente en sentido contrario (**64,92 %** en *L'Horta Sud*, **59,41 %** en *El Camp de Túria* y **55,26 %** en *L'Horta Nord*).
+
+## 4. Red pública frente a concertada-privada: +31,7 puntos en el mismo municipio
+
+Analizando los **14.489 registros de `centro × curso`** correspondientes a los **1.753 centros participantes** ([tabla 06](tablas/06_brecha_titularidad.md)):
+
+![Brecha por titularidad](graficos/04_brecha_titularidad.png)
+
+- En los **1.384 centros públicos** (10.545 cursos), el porcentaje medio de elección del valenciano es del **59,91 %** (mediana **71,62 %**; mayoría del valenciano en el **63,2 %** de los cursos).
+- En los **369 centros privados-concertados** (3.944 cursos), la media cae a casi la mitad: **30,30 %** (mediana **20,00 %**; mayoría del valenciano en solo el **23,0 %** de los cursos).
+
+Esta distancia **no se explica por la ubicación urbana de los colegios concertados**. Al comparar exclusivamente dentro de las **118 localidades que cuentan con centros de ambas redes**, la escuela pública supera a la privada-concertada en **108 de las 118 localidades (91,5 %)** con una brecha media intra-localidad de **+31,72 puntos porcentuales**:
+- **València ciudad**: 52,96 % en la pública frente a 18,46 % en la concertada (**+34,50 p.**).
+- **Elx**: 41,87 % en la pública frente a 7,59 % en la concertada (**+34,29 p.**).
+- **Castelló de la Plana**: 67,01 % en la pública frente a 23,53 % en la concertada (**+43,48 p.**).
+- **Sagunt**: 83,30 % en la pública frente a 39,83 % en la concertada (**+43,47 p.**).
+- **Alcoi**: 89,28 % en la pública frente a 47,35 % en la concertada (**+41,93 p.**).
+- **Alacant ciudad**: 21,03 % en la pública frente a 4,60 % en la concertada (**+16,43 p.**).
+
+## 5. De Infantil a la ESO: una ilusión estadística de composición
+
+En el promedio bruto de todos los cursos ([tabla 07](tablas/07_evolucion_cursos_y_composicion.md)), el valenciano parece descender de forma acusada con la edad: del **62,56 %** en aulas de 2 años (`2INF`) y **55,27 %** en 3 años (`3INF`) al **51,78 %** en Primaria y al **44,48 %** en la ESO.
+
+![Evolución por curso y efecto composición](graficos/05_evolucion_etapas.png)
+
+La descomposición por red y municipio demuestra que ese descenso de casi 11 puntos entre 3 años y la ESO es un **efecto de composición**:
+1. En **2 años (`2INF`)** solo entraron en la consulta aulas de centros públicos (451 cursos públicos y 0 concertados), lo que eleva mecánicamente su media al nivel de la red pública.
+2. Al pasar de **Primaria a la ESO**, los cerca de 1.000 CEIP y CRA públicos se agrupan en solo **368 institutos públicos (IES)**, mientras que casi los **320 colegios concertados** mantienen sus cursos de secundaria. Como resultado, el peso de los centros concertados en el promedio por cursos salta del **24,9 % en Primaria al 46,5 % en la ESO**.
+3. Además, los pequeños municipios sin instituto propio —cuyos CEIP públicos promedian un **67,29 %** de valenciano en Infantil y **64,88 %** en Primaria— dejan de figurar como centros separados en la ESO.
+4. Cuando se compara la red pública **dentro de los mismos municipios que disponen de IES**, Primaria (**57,58 %**) y ESO (**57,44 %**) no presentan diferencia alguna (-0,14 puntos). Y dentro de los **294 colegios concertados integrados** con las tres etapas, Primaria (**29,94 %**) y ESO (**28,88 %**) difieren en apenas un punto.
+
+## 6. Consenso en las aulas, Anexo I y escuela rural (CRA)
+
+La distribución de los **14.489 cursos** respecto a los umbrales del Anexo I de la Ley 1/2024 ([tabla 08](tablas/08_distribucion_aulas_anexo1.md)) muestra un predominio de mayorías amplias:
+
+![Distribución por tramos en las aulas](graficos/06_polarizacion_aulas.png)
+
+- **Unanimidad total (100 % a una sola lengua)**: se da en **3.189 cursos (22,01 %)** —1.457 con 100 % valenciano y 1.732 con 100 % castellano—, muy concentrados en escuelas unitarias, CRA y centros de una sola línea.
+- **Mayorías hegemónicas (≥ 87,5 % a una lengua, umbral a partir del cual incluso un centro de 4 líneas asigna sus 4 unidades al mismo idioma)**: abarcan el **47,83 %** de todos los cursos (23,77 % hegemónicos en valenciano y 24,06 % en castellano).
+- **Franja de reparto en centros de dos o más líneas (entre el 25 % y el 75 %)**: reúne a **4.195 cursos (28,95 %)** —10,84 % con mayoría castellana moderada, 4,04 % de empates exactos al 50 % y 14,08 % con mayoría valenciana moderada—, donde los colegios de dos o más unidades desdoblan líneas en ambas lenguas cooficiales.
+
+Finalmente, el desglose específico de los **46 Centros Rurales Agrupados en sus 138 aularios municipales** (`CRA3.xlsx`, [tabla 09](tablas/09_cra_ambito_linguistico.md)) revela dos realidades rurales notables:
+- En los **88 aularios de ámbito lingüístico valenciano (`V`)**, el apoyo al valenciano es abrumador: **87,78 % de media y 100,0 % de mediana** (el valenciano es mayoritario en el 87,2 % de los cursos).
+- En los **50 aularios de ámbito lingüístico castellano (`C`)**, lejos de ser nulo, el valenciano alcanza una **media del 43,01 %** (45,4 % en los aularios rurales de València y 41,2 % en los de Castelló), reflejando la fuerte elección del valenciano por parte de familias rurales de *La Serranía*, *El Alto Palancia* y *El Rincón de Ademuz*.

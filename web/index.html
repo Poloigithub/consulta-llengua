@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué lengua base eligieron las familias en la Comunitat Valenciana?</title>
+<meta name="description" content="3.609 votos separaron al valenciano (50,53 %) del castellano (49,47 %) sobre 338.843 papeletas. Análisis por provincias, 33 comarcas, 530 localidades y 1.753 centros educativos.">
+<link rel="canonical" href="https://poloigithub.github.io/consulta-llengua/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Consulta de la lengua base en la Comunitat Valenciana">
+<meta property="og:url" content="https://poloigithub.github.io/consulta-llengua/">
+<meta property="og:title" content="¿Qué lengua base eligieron las familias en la Comunitat Valenciana?">
+<meta property="og:description" content="50,53 % valenciano y 49,47 % castellano en 338.843 votos: tres mapas provinciales, la fractura entre grandes capitales y pueblos, y +31,7 puntos de brecha entre pública y concertada.">
+<meta property="og:image" content="https://poloigithub.github.io/consulta-llengua/miniatura.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="50,5 % valenciano frente a 49,5 % castellano en la consulta de la lengua base de la Comunitat Valenciana, con fuerte contraste entre Castelló (70,5 %), València (57,8 %) y Alacant (34,1 %).">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="¿Qué lengua base eligieron las familias en la Comunitat Valenciana?">
+<meta name="twitter:description" content="50,53 % valenciano y 49,47 % castellano en 338.843 votos: análisis de las 33 comarcas, 530 localidades y 1.753 centros con buscador interactivo.">
+<meta name="twitter:image" content="https://poloigithub.github.io/consulta-llengua/miniatura.png">
+<meta name="twitter:image:alt" content="Resultados de la consulta de la lengua base en la Comunitat Valenciana por provincia.">
+<meta name="author" content="@poloi">
+<link rel="stylesheet" href="estilos.css?v=20261207">
+</head>
+<body>
+<nav class="indice" aria-label="Secciones">
+  <a href="#resultado">1. Resultado</a>
+  <a href="#comarcas">2. Comarcas</a>
+  <a href="#urbano">3. Campo y ciudad</a>
+  <a href="#titularidad">4. Pública y concertada</a>
+  <a href="#etapas">5. De Infantil a ESO</a>
+  <a href="#aulas">6. Aulas y Anexo I</a>
+  <a href="#buscador">7. Buscador</a>
+  <a href="#metodo">Metodología</a>
+</nav>
+<main>
+<p class="cabecera">Elaborado por <b>@poloi</b> · <a href="#autoria">usando Antigravity (Gemini)</a> · 7 de diciembre de 2026 · <a href="https://github.com/Poloigithub/consulta-llengua">datos y código</a></p>
+<h1>¿Qué lengua base eligieron las familias en la Comunitat Valenciana?</h1>
+<p>Este análisis examina todos los datos oficiales publicados por la <b>Conselleria d'Educació</b> sobre la consulta a las familias para elegir la lengua base escolar (Ley 1/2024 y Orden 2/2025): <b>338.843 votos válidos</b> desglosados en 3 provincias, 33 comarcas y 530 localidades, junto con los porcentajes de <b>14.489 cursos en 1.753 centros educativos</b> (de Infantil de 2 años a 3.º de ESO y 138 aularios rurales CRA). Las principales lecturas:</p>
+<ul class="claves">
+  <li><b>Un empate autonómico casi exacto: 50,53 % valenciano y 49,47 % castellano.</b> Apenas <b>3.609 papeletas</b> separan las dos opciones (171.226 frente a 167.617), pero esa mitad y mitad no existe casi en ningún sitio: resulta de sumar tres provincias con mayorías muy distintas.</li>
+  <li><b>Tres provincias, tres mayorías.</b> Castelló vota claramente valenciano (<b>70,5 %</b>), València también por un margen más moderado (<b>57,8 %</b>) y Alacant se inclina con fuerza por el castellano (<b>65,9 %</b>, casi la mitad de todo el voto en castellano de la comunidad).</li>
+  <li><b>Las grandes capitales se desmarcan de sus propios cinturones y de los pueblos.</b> El valenciano gana en <b>7 de cada 10 localidades</b> (369 de 530) y supera el 60 % en los municipios pequeños y medios, pero cae al <b>34,3 % en la ciudad de València</b> (mientras L'Horta Sud vota un <b>64,9 %</b> en valenciano y L'Horta Nord un <b>55,3 %</b>) y al <b>16,6 % en Alacant</b>.</li>
+  <li><b>La fractura más honda pasa por dentro de cada ciudad: +31,7 puntos entre pública y concertada.</b> Los cursos de la red pública promedian un <b>59,9 %</b> de valenciano frente al <b>30,3 %</b> en la privada-concertada. Comparando únicamente colegios públicos y concertados ubicados en el <b>mismo municipio</b>, la pública supera a la concertada en 108 de 118 localidades (+34,5 puntos en València, +34,3 en Elx y +43,5 en Castelló y Sagunt).</li>
+  <li><b>La caída aparente en la ESO es una ilusión de composición.</b> El promedio bruto de los cursos baja del 55,3 % en 3 años al 44,5 % en la ESO, pero se debe a que en secundaria los mil colegios públicos se agrupan en 368 institutos mientras casi todos los concertados continúan: dentro de los mismos municipios con instituto, Primaria (<b>57,6 %</b>) y ESO (<b>57,4 %</b>) votan idéntico.</li>
+  <li><b>Sorpresa en el interior rural castellanohablante.</b> En los aularios rurales (CRA) de predominio legal castellano, el valenciano alcanza una media del <b>43,0 %</b>, llega a ganar en toda la comarca de <b>La Serranía (52,0 %)</b> y supera el 70 % en pueblos como Bugarra, Alcublas, Aras de los Olmos, Casas Bajas o Sot de Ferrer.</li>
+</ul>
+
+<div class="cifras">
+  <div class="cifra"><b class="val">50,53 %</b><span>Valenciano · 171.226 votos</span></div>
+  <div class="cifra"><b class="cas">49,47 %</b><span>Castellano · 167.617 votos</span></div>
+  <div class="cifra"><b>+3.609</b><span>Diferencia sobre 338.843 votos</span></div>
+  <div class="cifra"><b>1.753</b><span>Centros · 14.489 cursos</span></div>
+</div>
+
+<section id="resultado">
+<h2><span class="num">1.</span>Un empate autonómico que suma tres territorios opuestos</h2>
+<p class="entradilla">El equilibrio de conjunto entre valenciano y castellano nace de compensar las mayorías valencianohablantes de Castelló (+17.289 votos) y València (+26.620) con la amplia mayoría castellanohablante de Alacant (−40.300).</p>
+<p class="titulo-graf">Distribución de los votos válidos por provincia y total autonómico</p>
+<div class="grafico" id="g-provincias"></div>
+<p class="nota">Fuente: Conselleria d'Educació (<code>resum_provincies.pdf</code>). Pasa el ratón o toca cada barra para ver los votos exactos. La línea vertical discontinua marca el 50 %.</p>
+<p>El peso demográfico de cada provincia es determinante para entender el cierre final: la provincia de <b>València aporta la mitad exacta de todas las papeletas (50,1 %)</b>, <b>Alacant el 37,4 %</b> y <b>Castelló el 12,4 %</b>. Por sí sola, la provincia de Alacant concentra 83.569 de los 167.617 votos al castellano emitidos en toda la Comunitat Valenciana (el 49,9 %).</p>
+</section>
+
+<section id="comarcas">
+<h2><span class="num">2.</span>Las 33 comarcas: del 95 % de valenciano en Els Ports y L'Alt Maestrat al 95 % de castellano en La Vega Baja</h2>
+<p class="entradilla">El valenciano es mayoritario en 20 de las 33 demarcaciones comarcales y el castellano en 13. En las comarcas de predominio histórico valenciano gana el valenciano salvo en tres grandes áreas urbanas: L'Alacantí, la ciudad de València y El Baix Vinalopó.</p>
+<div class="botones" id="b-comarcas" role="group" aria-label="Filtrar comarcas"></div>
+<p class="titulo-graf">Voto a valenciano y castellano en cada comarca (% de votos válidos)</p>
+<div class="grafico" id="g-comarcas"></div>
+<p class="nota">Fuente: <code>resum_comarques.pdf</code>. La Conselleria publica el municipio de València separado del resto de L'Horta Nord y L'Horta Sud.</p>
+<p>En el norte de Castelló y en el eje central de las comarcas valencianas y alicantinas (<i>El Comtat</i> 87,6 %, <i>La Ribera Baixa</i> 85,8 %, <i>El Baix Maestrat</i> 80,6 %, <i>La Ribera Alta</i> 80,5 %, <i>La Safor</i> 79,4 %, <i>La Costera</i> 77,1 % y <i>La Vall d'Albaida</i> 76,9 %), cuatro de cada cinco familias optaron por el valenciano. En el extremo opuesto, <i>La Vega Baja</i> (95,3 % castellano) y <i>Utiel-Requena</i> (93,0 %) registran mayorías simétricas a favor del castellano, mientras que <b>La Serranía</b> protagoniza la excepción más llamativa del interior: pese a ser comarca de predominio lingüístico legal castellano, el valenciano vence con el <b>51,97 %</b> de los votos.</p>
+</section>
+
+<section id="urbano">
+<h2><span class="num">3.</span>Campo, cinturones y capitales: cuanto mayor es la ciudad, menor es el voto al valenciano</h2>
+<p class="entradilla">El valenciano gana en 369 de las 530 localidades (casi el 70 %), pero pierde cerca de treinta puntos al pasar de los municipios pequeños a las cuatro grandes ciudades de más de 10.000 votos.</p>
+<p class="titulo-graf">Voto según el tamaño electoral de la localidad</p>
+<div class="grafico" id="g-tamano"></div>
+<p class="nota">Fuente: <code>Resum_municipis_GVA.pdf</code> armonizado (530 localidades). Las cuatro ciudades de 10.000 o más votos (València, Alacant, Elx y Castelló de la Plana) concentran el 28,5 % de todos los votos de la comunidad.</p>
+<div class="nota-metodo"><b>Una anomalía en el PDF oficial de localidades.</b> En los ficheros publicados por la Conselleria, el casco urbano de Castelló aparece partido en dos entradas según la grafía administrativa del centro: <code>CASTELLÓ DE LA PLANA</code> (9.266 votos; 60,96 % valenciano) y <code>CASTELLÓN DE LA PLANA</code> (3.262 votos; 59,96 % valenciano), además de <code>GRAU DE CASTELLÓ</code> (828 votos; 80,07 %). Al unificar las dos grafías del núcleo principal, Castelló suma <b>12.528 votos (60,70 % valenciano)</b> y es la única de las cuatro grandes urbes con mayoría de valenciano.</div>
+
+<h3>Las 15 localidades con más votos emitidos</h3>
+<div class="grafico" id="g-ciudades"></div>
+<p class="nota">Ordenadas de mayor a menor volumen total de votos válidos (de los 45.498 votos de València a los 2.933 de Ontinyent).</p>
+
+<h3>Capitales frente a sus propias coronas metropolitanas</h3>
+<p>La brecha urbana no separa solo el litoral del interior rural; corta de lleno las áreas metropolitanas. La ciudad de <b>València</b> elige un <b>34,3 %</b> de valenciano, treinta puntos menos que sus municipios vecinos de <b>L'Horta Sud (64,9 %)</b> y más de veinte menos que <b>El Camp de Túria (59,4 %)</b> o <b>L'Horta Nord (55,3 %)</b>. Algo similar sucede entre la ciudad de <b>Alacant (16,6 %)</b> y el resto de municipios de su comarca (40,6 %) o <b>Elx (42,8 %)</b>.</p>
+<div class="grafico" id="g-areas-metro"></div>
+<p class="nota">Azul: mayoría de votos a valenciano (≥ 50 %). Naranja: mayoría de votos a castellano (&lt; 50 % valenciano).</p>
+</section>
+
+<section id="titularidad">
+<h2><span class="num">4.</span>La fractura entre escuela pública y privada-concertada: +31,7 puntos en el mismo municipio</h2>
+<p class="entradilla">Dentro de una misma ciudad, la elección lingüística cambia radicalmente de una acera a otra según la red escolar. En la red pública el valenciano promedia casi el 60 % de los votos por curso; en la privada-concertada se queda en el 30 %.</p>
+<div class="nota-metodo"><b>De votos individuales a porcentajes por curso.</b> En los ficheros desagregados por centro y curso (<code>INF</code>, <code>PRI</code> y <code>ESO</code>), la Conselleria publica el porcentaje de cada lengua pero no el número de votos de cada aula. En esta sección y las dos siguientes cada unidad de análisis es un <b>curso dentro de un centro</b> (14.489 en total: 10.545 en 1.384 centros públicos y 3.944 en 369 privados-concertados).</div>
+<p class="titulo-graf">Promedio de % valenciano por curso según red escolar y provincia</p>
+<div class="grafico" id="g-titularidad-prov"></div>
+<p class="nota">Media simple de los cursos de cada red. En las tres provincias la red pública dobla o casi dobla el porcentaje de valenciano de la concertada-privada.</p>
+
+<h3>No es un efecto ciudad: comparación dentro de los mismos municipios</h3>
+<p>Podría pensarse que los colegios concertados votan menos valenciano simplemente porque están concentrados en las grandes capitales. Para comprobarlo, comparamos ambas redes <b>exclusivamente dentro de las 118 localidades que cuentan a la vez con centros públicos y privados-concertados</b>: la red pública supera a la concertada en <b>108 de las 118 localidades (91,5 %)</b>, con una ventaja media intra-municipal de <b>+31,7 puntos porcentuales</b>.</p>
+<p class="titulo-graf">Red pública frente a privada-concertada dentro de 12 ciudades principales</p>
+<div class="grafico" id="g-titularidad-ciudades"></div>
+<p class="nota">En València ciudad, por ejemplo, los colegios e institutos públicos son mayoritariamente de lengua base valenciana (53,0 % de media por curso), mientras que los centros concertados-privados de la misma ciudad promedian un 18,5 % (+34,5 puntos de diferencia).</p>
+</section>
+
+<section id="etapas">
+<h2><span class="num">5.</span>De Infantil a la ESO: por qué la caída de 11 puntos es un efecto de composición</h2>
+<p class="entradilla">Si se mira solo la media bruta de cada nivel, el valenciano parece desplomarse con la edad del alumnado: del 62,6 % en 2 años y 55,3 % en 3 años hasta el 44,5 % en la ESO. Al separar las redes y fijar los municipios, la caída casi desaparece.</p>
+<p class="titulo-graf">Porcentaje medio de voto al valenciano curso a curso (de 2 años a 3.º de ESO)</p>
+<div class="grafico" id="g-cursos"></div>
+<p class="nota">«Media bruta» incluye los 14.489 cursos. «Pública (municipios con IES)» restringe Infantil, Primaria y ESO exactamente a las mismas localidades que disponen de instituto público de secundaria.</p>
+<p>Tres factores mecánicos explican la ilusión óptica de la curva bruta:</p>
+<ul>
+  <li><b>Las aulas de 2 años (<code>2INF</code>) son todas públicas:</b> los 451 cursos consultados de 2 años pertenecen al 100 % a escuelas públicas (0 concertadas), por lo que en 3 años (<code>3INF</code>) la entrada de 333 colegios concertados rebaja de golpe la media general en 7,3 puntos sin que la red pública apenas se mueva (62,6 % a 61,8 %).</li>
+  <li><b>En la ESO cambia de golpe la proporción entre pública y concertada:</b> al pasar de 6.º de Primaria a 1.º de ESO, los cerca de mil colegios públicos se reagrupan en solo <b>368 institutos (IES)</b>, mientras que casi los <b>320 centros concertados</b> continúan impartiendo secundaria. El peso de la concertada en el promedio de cursos salta del <b>24,9 % en Primaria al 46,5 % en la ESO</b>.</li>
+  <li><b>Desaparecen como centros propios los pueblos sin instituto:</b> en los municipios pequeños que tienen CEIP o CRA pero no IES, la escuela pública vota un <b>65,7 %</b> de valenciano. Cuando ese alumnado pasa al instituto comarcal en la ESO, sus votos se funden dentro de un único IES cabecero.</li>
+</ul>
+<p class="titulo-graf">Peso de los centros privados-concertados sobre el total de cursos de cada etapa</p>
+<div class="grafico" id="g-peso-privada"></div>
+<p class="nota">Cuando se controla ese cambio de composición comparando la red pública dentro de los mismos municipios que tienen instituto (línea verde discontinua del gráfico superior), Primaria (57,58 %) y ESO (57,44 %) difieren en apenas una décima.</p>
+</section>
+
+<section id="aulas">
+<h2><span class="num">6.</span>Qué ocurre dentro de las aulas: Anexo I y escuela rural (CRA)</h2>
+<p class="entradilla">En los municipios de predominio lingüístico valenciano, los porcentajes de cada nivel se traducen en aulas concretas mediante la tabla del Anexo I de la Ley 1/2024. Casi la mitad de los cursos superan el 87,5 % a favor de una lengua, mientras un 29 % se sitúa en la franja de reparto entre el 25 % y el 75 %.</p>
+<div class="botones" id="b-polarizacion" role="group" aria-label="Red escolar"></div>
+<p class="titulo-graf">Distribución de los cursos según los tramos de umbral del Anexo I (%)</p>
+<div class="grafico" id="g-polarizacion"></div>
+<p class="nota">Los cortes del 12,5 %, 25 %, 50 %, 75 % y 87,5 % coinciden con los escalones legales que activan unidades en la lengua minoritaria para centros de 1, 2 y 4 líneas.</p>
+
+<h3>Simulador del Anexo I: cómo se reparten las aulas de un nivel</h3>
+<p>Mueve el porcentaje de voto y elige cuántas unidades (líneas) tiene el centro en ese curso para ver cuántas aulas se configuran en cada lengua base según la Ley 1/2024:</p>
+<div class="simulador">
+  <div class="sim-fila">
+    <div class="botones" id="b-sim-lineas" role="group" aria-label="Número de unidades"></div>
+  </div>
+  <div class="sim-fila">
+    <label class="sim-slider" for="sim-pct">
+      <span>% valenciano:</span>
+      <input id="sim-pct" type="range" min="0" max="100" step="0.5" value="58">
+    </label>
+    <span id="sim-lectura"></span>
+  </div>
+  <div id="sim-resumen" style="font-size:14px"></div>
+  <div class="sim-unidades" id="sim-cajas"></div>
+</div>
+<p class="nota">Regla aplicable directamente en municipios de predominio lingüístico valenciano (art. 14 de la Orden 2/2025). En empate exacto al 50 %, la ley asigna la mayoría a la lengua de predominio histórico del municipio.</p>
+
+<h3>La escuela rural (CRA) en el interior de predominio castellano</h3>
+<p>El fichero específico de <b>Centros Rurales Agrupados (<code>CRA3.xlsx</code>, 46 CRA y 138 aularios municipales)</b> distingue explícitamente el ámbito lingüístico legal de cada aulario. En los 88 aularios de ámbito valenciano (<code>V</code>), el valenciano alcanza un rotundo <b>87,8 % de media</b> (mediana del 100 %). Pero el dato menos esperado aparece en los <b>50 aularios rurales de ámbito castellano (<code>C</code>)</b>: allí las familias eligieron valenciano en un <b>43,0 % de media por curso</b>, con mayorías muy amplias en numerosos pueblos del interior de València y Castelló (comprobadas también sobre votos absolutos en el resumen de localidades):</p>
+<div class="grafico" id="g-pueblos-c"></div>
+<p class="nota">Votos absolutos verificados en <code>Resum_municipis_GVA.pdf</code> para municipios rurales adscritos a CRA de ámbito lingüístico castellano.</p>
+</section>
+
+<section id="buscador">
+<h2><span class="num">7.</span>Consulta tu localidad o cualquier centro educativo</h2>
+<p class="entradilla">Explora los votos exactos de las 530 localidades o los porcentajes por etapa de cualquiera de los 1.753 centros participantes en la consulta.</p>
+<div class="botones" id="b-modo-buscador" role="group" aria-label="Modo de búsqueda"></div>
+<div class="buscador-controles">
+  <input id="q-buscador" class="campo-busqueda" type="search" placeholder="Escribe municipio, nombre del colegio/IES o código (ej. Alcoi, Horta, Ramiro Jover, 460...)">
+</div>
+<div class="botones" id="b-prov-buscador" role="group" aria-label="Filtrar por provincia"></div>
+<div class="botones" id="b-tit-buscador" role="group" aria-label="Filtrar por titularidad" style="display:none"></div>
+<p class="nota" id="info-buscador"></p>
+<div class="tabla-scroll" id="tabla-buscador"></div>
+</section>
+
+<section id="metodo">
+<h2>Metodología</h2>
+<h3>Fuentes oficiales</h3>
+<ul>
+  <li><b>Conselleria d'Educació, Cultura, Universitats i Ocupació (Generalitat Valenciana)</b>, portal oficial de resultados de la consulta de la lengua base (<a href="https://portal.edu.gva.es/consulta/es/resultados/">portal.edu.gva.es/consulta/es/resultados/</a>), marzo–junio de 2025: 24 ficheros públicos verificados mediante sumas SHA-256.</li>
+  <li><b>Resúmenes con recuento de votos</b>: <code>resum_provincies.pdf</code> (3 provincias), <code>resum_comarques.pdf</code> (33 demarcaciones) y <code>Resum_municipis_GVA.pdf</code> (531 entradas de localidad; 530 tras unificar la doble grafía administrativa de <i>Castelló de la Plana / Castellón de la Plana</i>). Las tres fuentes suman exactamente <b>171.226 votos a valenciano</b> y <b>167.617 a castellano</b> (338.843 votos, discrepancia cero).</li>
+  <li><b>Tablas por centro y curso</b>: 9 libros Excel (<code>INF_*</code>, <code>PRI_*</code>, <code>ESO_*</code>) con 14.489 registros de 1.753 centros únicos y <code>CRA3.xlsx</code> con 1.009 registros de los 46 CRA desglosados en 138 aularios municipales.</li>
+</ul>
+<h3>Definiciones y criterios</h3>
+<ul>
+  <li><b>Separación de unidades</b>: todas las tasas territoriales y por tamaño urbano se calculan sobre <b>votos individuales emitidos</b>; los análisis por red escolar, curso y tramos del Anexo I se calculan sobre <b>registros de <code>centro × curso</code></b> sin imputar pesos arbitrarios.</li>
+  <li><b>Titularidad</b>: clasificada a partir de la denominación oficial normalizada de la GVA en <b>red pública</b> (<code>CEIP</code>, <code>CEI</code>, <code>EI</code>, <code>CRA</code>, <code>IES</code>, secciones de IES y centros públicos integrados: 1.384 centros) y <b>privada-concertada</b> (<code>CENTRE PRIVAT</code> / <code>CENTRE PRIV.</code>: 369 centros).</li>
+  <li><b>Brecha intra-localidad</b>: diferencia entre el porcentaje medio de valenciano de los cursos públicos y el de los cursos privados-concertados calculada dentro de cada una de las 118 localidades que disponen de ambas redes, y promediada después entre localidades.</li>
+  <li><b>No duplicación de los CRA</b>: los 46 códigos de centro de <code>CRA3.xlsx</code> están incluidos ya de forma agregada en los ficheros provinciales de Infantil y Primaria (453 filas), por lo que no se concatenan al total general de 14.489 cursos y se analizan por separado al estudiar el detalle por aulario y ámbito lingüístico.</li>
+</ul>
+<h3>Limitaciones</h3>
+<ul>
+  <li>Los ficheros de resultados no publican el censo de familias convocadas ni la tasa de participación o abstención por centro o municipio.</li>
+  <li>En el nivel de <code>centro × curso</code> solo se publica el porcentaje de votos a cada lengua, sin el número absoluto de papeletas ni el número exacto de unidades ofertadas por cada colegio en 2025-2026.</li>
+  <li>En los municipios de predominio lingüístico castellano, el resultado se sujeta a lo previsto en el artículo 8 de la Ley 1/2024 y no a la aplicación automática de la tabla general del Anexo I (art. 14 de la Orden 2/2025).</li>
+</ul>
+<p>Todo el proceso es 100 % reproducible: el <a href="https://github.com/Poloigithub/consulta-llengua">repositorio de GitHub</a> incluye los scripts de descarga y extracción, las tablas limpias en CSV y Markdown, la validación cruzada y el registro completo de decisiones.</p>
+<h3 id="autoria">Autoría</h3>
+<p>Análisis dirigido por <b>@poloi</b>. El pipeline de extracción y limpieza, los análisis estadísticos, los gráficos y esta publicación web se han desarrollado con Antigravity (Gemini) siguiendo sus indicaciones, con todas las decisiones metodológicas documentadas en el <a href="https://github.com/Poloigithub/consulta-llengua/blob/main/docs/decisiones.md">registro de decisiones</a>.</p>
+</section>
+<footer>
+<p>Fuente de los datos: Conselleria d'Educació, Cultura, Universitats i Ocupació, Generalitat Valenciana, «Resultados de la elección de la lengua base» (Ley 1/2024, de 27 de junio, y Orden 2/2025, de 7 de febrero).</p>
+</footer>
+</main>
+<script src="datos.js?v=20261207"></script>
+<script src="graficos.js?v=20261207"></script>
+<script src="app.js?v=20261207"></script>
+</body>
+</html>
