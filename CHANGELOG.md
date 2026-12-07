@@ -4,6 +4,11 @@
 
 ## 2026-12-07
 
+### Web: activación de GitHub Actions en Pages y fichas interactivas curso a curso
+- Configuración de GitHub Pages cambiada de `legacy` (raíz de `main`, que servía el `README.md` plano) a `workflow` (`.github/workflows/pages.yml` → carpeta `web/`).
+- Nuevo explorador interactivo con gráficos dinámicos al pulsar cualquier localidad (comparativa visual de todos los colegios e institutos del municipio) o cualquier centro educativo (gráfico curso a curso de `2INF` a `3ESO` y envío directo al simulador del Anexo I).
+- Nuevos selectores para reordenar comarcas por volumen de votos y explorar las 118 localidades mixtas por magnitud de brecha o provincia.
+
 ### Web interactiva para GitHub Pages (`web/`)
 - Creación de la publicación web siguiendo el diseño editorial y la arquitectura SVG sin dependencias de `afiliacion-sindical` (modo claro y oscuro automáticos, índice fijo, notas metodológicas, selectores interactivos y tooltips táctiles/ratón).
 - Siete secciones narrativas con gráficos interactivos: resultado global y provincial, explorador de las 33 comarcas (filtrable por provincia y predominio lingüístico), gradiente por tamaño urbano y áreas metropolitanas, brecha entre red pública y concertada-privada, descomposición de la evolución de Infantil a ESO, distribución por aulas según los umbrales del Anexo I (más escuela rural CRA) y **buscador instantáneo de las 530 localidades y los 1.753 centros educativos**.

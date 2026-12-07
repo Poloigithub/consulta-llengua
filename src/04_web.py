@@ -152,6 +152,35 @@ def main() -> None:
             "extra": f"En {int(r['localidades_mixtas'])} localidades con ambas redes",
         })
 
+    # Todas las localidades mixtas (con pública y concertada) para explorador de brecha en sección 4
+    piv_loc = df_cen.pivot_table(
+        index=["provincia", "localidad"], columns="titularidad", values="pct_valenciano", aggfunc="mean"
+    ).dropna()
+    cnt_loc = df_cen.pivot_table(
+        index=["provincia", "localidad"], columns="titularidad", values="cod_centro", aggfunc="nunique"
+    ).reindex(piv_loc.index)
+    votos_map = df_mun_arm.set_index("localidad")["votos_totales"].to_dict()
+    localidades_mixtas = []
+    for (prov_l, loc_l), row_p in piv_loc.iterrows():
+        pub_v = round(float(row_p["Público"]), 2)
+        priv_v = round(float(row_p["Privado/Concertado"]), 2)
+        localidades_mixtas.append({
+            "prov": PROV_CORTA[prov_l],
+            "raw": loc_l,
+            "l": loc_l.title().replace("De La", "de la").replace("Del ", "del ").replace("D'", "d'"),
+            "pub": pub_v,
+            "priv": priv_v,
+            "brecha": round(pub_v - priv_v, 2),
+            "n_pub": int(cnt_loc.loc[(prov_l, loc_l), "Público"]),
+            "n_priv": int(cnt_loc.loc[(prov_l, loc_l), "Privado/Concertado"]),
+            "votos": int(votos_map.get(loc_l, 0)),
+        })
+
+    # Cursos detallados por centro: cod_centro -> lista de [curso, pct_val]
+    cursos_por_centro = {}
+    for cod, g in df_cen.sort_values("orden_curso").groupby("cod_centro"):
+        cursos_por_centro[cod] = [[r["curso"], round(float(r["pct_valenciano"]), 2)] for _, r in g.iterrows()]
+
     ciudades_clave = [
         ("VALÈNCIA", "València"),
         ("ALACANT", "Alacant"),
@@ -345,6 +374,7 @@ def main() -> None:
         "areas_metro": areas_metro,
         "titularidad_ambito": titularidad_ambito,
         "titularidad_ciudades": tit_ciudades,
+        "localidades_mixtas": localidades_mixtas,
         "cursos_etiquetas": cursos_etiquetas,
         "series_cursos": series_cursos,
         "peso_privada_etapa": peso_privada_etapa,
@@ -353,6 +383,7 @@ def main() -> None:
         "pueblos_interior_c": pueblos_interior_c,
         "localidades": buscador_loc,
         "centros": buscador_cen,
+        "cursos_centro": cursos_por_centro,
     }
 
     contenido = "/* Generado automáticamente por src/04_web.py — no editar a mano. */\nwindow.DATOS = " + json.dumps(

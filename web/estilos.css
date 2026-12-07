@@ -126,6 +126,24 @@ table.datos th { font-weight: 600; color: var(--texto-2); font-size: 12.5px; }
   display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px;
   background: var(--fondo-2); color: var(--texto-2); border: 1px solid var(--linea); white-space: nowrap;
 }
+tr.clicable { cursor: pointer; transition: background .1s; }
+tr.clicable:hover { background: var(--fondo-2); }
+.ficha-detalle {
+  background: var(--fondo-2); border: 1px solid var(--linea); border-radius: 10px;
+  padding: 16px 18px; margin: 14px 0 18px;
+}
+.ficha-cabecera {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 14px;
+  margin-bottom: 10px;
+}
+.ficha-cabecera h3 { margin: 0; font-size: 18px; line-height: 1.25; }
+.ficha-sub { font-size: 13px; color: var(--texto-2); margin: 2px 0 0; }
+.ficha-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn-ficha {
+  font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--linea); background: var(--fondo); color: var(--texto);
+}
+.btn-ficha:hover { border-color: var(--acento); color: var(--acento); }
 
 /* SVG */
 .rejilla { stroke: var(--linea); stroke-width: 1; }

@@ -1,4 +1,4 @@
-/* Lógica interactiva de la web: gráficos, filtros, simulador del Anexo I y buscador completo. */
+/* Lógica interactiva de la web: gráficos, filtros, simulador del Anexo I y explorador con fichas curso a curso. */
 (function () {
   const D = window.DATOS;
   const $ = (id) => document.getElementById(id);
@@ -9,11 +9,26 @@
       .replace(/[\u0300-\u036f]/g, "");
 
   let estadoComarcas = "Todas";
+  let estadoOrdenComarcas = "val";
+  let estadoGrupoMixtas = "grandes";
   let estadoPolarizacion = "total";
   let estadoLineas = 3;
   let estadoModoBuscador = "localidades";
   let estadoProvBuscador = "Todas";
   let estadoTitBuscador = "Todas";
+  let fichaActiva = { tipo: "localidad", id: "ALCOI", verTodos: false };
+
+  const mapaLoc = {};
+  D.localidades.forEach((r) => {
+    mapaLoc[r[1]] = r;
+  });
+  const mapaCen = {};
+  const centrosPorLoc = {};
+  D.centros.forEach((c) => {
+    mapaCen[c[2]] = c;
+    if (!centrosPorLoc[c[1]]) centrosPorLoc[c[1]] = [];
+    centrosPorLoc[c[1]].push(c);
+  });
 
   function crearBotones(idCont, opciones, valorInicial, alCambiar, etiquetaPrevia) {
     const cont = $(idCont);
@@ -40,15 +55,63 @@
   }
 
   function dibujarComarcas() {
-    let lista = D.comarcas;
+    let lista = D.comarcas.slice();
     if (estadoComarcas === "PredVal") lista = lista.filter((d) => d.pred === "Valenciano");
     else if (estadoComarcas === "PredCas") lista = lista.filter((d) => d.pred !== "Valenciano");
     else if (estadoComarcas !== "Todas") lista = lista.filter((d) => d.prov === estadoComarcas);
+    if (estadoOrdenComarcas === "votos") lista.sort((a, b) => b.n - a.n);
+    else lista.sort((a, b) => b.v - a.v);
+
     G.apiladas($("g-comarcas"), lista, {
       izq: 225,
       altoBarra: 19,
       sep: 7,
       etiqueta: "Porcentaje de votos a valenciano y castellano por comarca",
+    });
+  }
+
+  function dibujarCiudadesMixtas() {
+    if (estadoGrupoMixtas === "grandes") {
+      G.grupos($("g-titularidad-ciudades"), D.titularidad_ciudades, {
+        izq: 155,
+        max: 100,
+        colores: [0, 1],
+        etiqueta: "Pública frente a privada-concertada dentro de las 12 principales ciudades",
+      });
+      return;
+    }
+    let lista = (D.localidades_mixtas || []).slice();
+    if (estadoGrupoMixtas === "brecha") {
+      lista = lista.filter((d) => d.votos >= 500).sort((a, b) => b.brecha - a.brecha).slice(0, 15);
+    } else {
+      lista = lista.filter((d) => d.prov === estadoGrupoMixtas).sort((a, b) => b.votos - a.votos).slice(0, 14);
+    }
+    const datos = {
+      categorias: lista.map((d) => d.l),
+      series: [
+        {
+          nombre: "Red pública",
+          valores: lista.map((d) => ({
+            v: d.pub,
+            n: d.n_pub,
+            extra: `Brecha: ${d.brecha >= 0 ? "+" : ""}${G.fmt(d.brecha, 1)} p.`,
+          })),
+        },
+        {
+          nombre: "Privada / concertada",
+          valores: lista.map((d) => ({
+            v: d.priv,
+            n: d.n_priv,
+            extra: `${G.fmtN(d.votos)} votos en la localidad`,
+          })),
+        },
+      ],
+    };
+    G.grupos($("g-titularidad-ciudades"), datos, {
+      izq: 165,
+      max: 100,
+      colores: [0, 1],
+      etiqueta: "Comparación entre red pública y privada-concertada por municipio",
     });
   }
 
@@ -63,9 +126,8 @@
     });
   }
 
-  /* Cálculo exacto de unidades según la tabla oficial del Anexo I (Ley 1/2024) */
   function unidadesAnexo1(n, pctVal) {
-    const mayorVal = pctVal >= 50; // En empate 50 % en zona valenciana predomina valenciano
+    const mayorVal = pctVal >= 50;
     const pB = mayorVal ? 100 - pctVal : pctVal;
     const Cortes = {
       1: [],
@@ -111,6 +173,152 @@
     }
   }
 
+  /* ---------- Ficha interactiva de localidad o centro curso a curso ---------- */
+  function abrirLocalidad(nomLoc, hacerScroll) {
+    if (!mapaLoc[nomLoc]) return;
+    fichaActiva = { tipo: "localidad", id: nomLoc, verTodos: false };
+    // Sincronizar pastillas rápidas
+    const contRap = $("b-ejemplos-rapidos");
+    if (contRap) {
+      contRap.querySelectorAll("button").forEach((b) => {
+        b.setAttribute("aria-pressed", b.dataset.clave === nomLoc ? "true" : "false");
+      });
+    }
+    dibujarFicha();
+    if (hacerScroll && $("ficha-explorador")) {
+      $("ficha-explorador").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function abrirCentro(codCentro, hacerScroll) {
+    if (!mapaCen[codCentro]) return;
+    fichaActiva = { tipo: "centro", id: codCentro, verTodos: false };
+    const contRap = $("b-ejemplos-rapidos");
+    if (contRap) contRap.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    dibujarFicha();
+    if (hacerScroll && $("ficha-explorador")) {
+      $("ficha-explorador").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function dibujarFicha() {
+    const panel = $("ficha-explorador");
+    if (!panel || !fichaActiva) return;
+
+    if (fichaActiva.tipo === "localidad") {
+      const loc = mapaLoc[fichaActiva.id];
+      if (!loc) return;
+      const totVotos = loc[2] + loc[3];
+      const listaCen = (centrosPorLoc[loc[1]] || []).slice().sort((a, b) => b[6] - a[6]);
+      const pubC = listaCen.filter((c) => c[4] === "Público");
+      const privC = listaCen.filter((c) => c[4] !== "Público");
+      const limite = fichaActiva.verTodos ? listaCen.length : 18;
+      const recorte = listaCen.slice(0, limite);
+
+      const txtRedes =
+        pubC.length && privC.length
+          ? ` · Media centros públicos: <b>${G.fmt(pubC.reduce((s, x) => s + x[6], 0) / pubC.length, 1)} %</b> (${pubC.length}) frente a privados/concertados: <b>${G.fmt(privC.reduce((s, x) => s + x[6], 0) / privC.length, 1)} %</b> (${privC.length})`
+          : ` · ${listaCen.length} ${listaCen.length === 1 ? "centro" : "centros"} en la consulta`;
+
+      panel.innerHTML =
+        `<div class="ficha-detalle">` +
+        `<div class="ficha-cabecera">` +
+        `<div><h3>Localidad: ${loc[1]} (${loc[0]})</h3>` +
+        `<p class="ficha-sub"><b>${G.fmt(loc[4], 2)} % valenciano</b> (${G.fmtN(loc[2])} votos) · <b>${G.fmt(100 - loc[4], 2)} % castellano</b> (${G.fmtN(loc[3])} votos) · Total: ${G.fmtN(totVotos)} votos${txtRedes}</p></div>` +
+        `<div class="ficha-acciones">` +
+        (listaCen.length > 18
+          ? `<button type="button" class="btn-ficha" id="btn-mas-centros">${fichaActiva.verTodos ? "Mostrar primeros 18" : "Ver los " + listaCen.length + " centros"}</button>`
+          : "") +
+        `</div></div>` +
+        (recorte.length
+          ? `<p class="nota" style="margin:4px 0 8px">Centros de ${loc[1]} ordenados por % medio de valenciano (pulsa un centro abajo en el buscador o elige uno aquí):</p>` +
+            `<div class="grafico" id="g-ficha-svg"></div>` +
+            `<div class="botones" id="b-saltar-centro" style="margin-top:8px"></div>`
+          : `<p class="nota">Los votos de esta localidad proceden de aularios rurales o centros adscritos.</p>`) +
+        `</div>`;
+
+      if (recorte.length) {
+        const datosGraf = recorte.map((c) => ({
+          l: c[3].replace("CENTRE PRIVAT ", "C.P. ").slice(0, 32) + (c[4] === "Público" ? " (Púb.)" : " (Conc.)"),
+          v: c[6],
+          cas: round2(100 - c[6]),
+        }));
+        G.apiladas($("g-ficha-svg"), datosGraf, {
+          izq: 245,
+          altoBarra: 18,
+          sep: 6,
+          etiqueta: "Comparación de centros educativos en " + loc[1],
+        });
+        const contSaltar = $("b-saltar-centro");
+        const sp = document.createElement("span");
+        sp.className = "etq-filtro";
+        sp.textContent = "Ver curso a curso:";
+        contSaltar.appendChild(sp);
+        recorte.slice(0, 10).forEach((c) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = c[3].replace("CENTRE PRIVAT ", "C.P. ").slice(0, 26);
+          b.addEventListener("click", () => abrirCentro(c[2], false));
+          contSaltar.appendChild(b);
+        });
+      }
+      if ($("btn-mas-centros")) {
+        $("btn-mas-centros").addEventListener("click", () => {
+          fichaActiva.verTodos = !fichaActiva.verTodos;
+          dibujarFicha();
+        });
+      }
+    } else if (fichaActiva.tipo === "centro") {
+      const c = mapaCen[fichaActiva.id];
+      if (!c) return;
+      const loc = mapaLoc[c[1]];
+      const cursos = (D.cursos_centro && D.cursos_centro[c[2]]) || [];
+      const refMun = loc ? ` · Media en votos de ${c[1]}: <b>${G.fmt(loc[4], 1)} %</b>` : "";
+
+      panel.innerHTML =
+        `<div class="ficha-detalle">` +
+        `<div class="ficha-cabecera">` +
+        `<div><h3>${c[3]}</h3>` +
+        `<p class="ficha-sub">${c[1]} (${c[0]}) · Código <code>${c[2]}</code> · Red: <b>${c[4]}</b> · Media centro: <b>${G.fmt(c[6], 1)} % valenciano</b> (${c[5]} cursos)${refMun}</p></div>` +
+        `<div class="ficha-acciones">` +
+        (loc ? `<button type="button" class="btn-ficha" id="btn-volver-loc">← Todos los centros de ${c[1]}</button>` : "") +
+        `<button type="button" class="btn-ficha" id="btn-llevar-anexo">Simular ${G.fmt(c[6], 1)} % en Anexo I</button>` +
+        `</div></div>` +
+        `<div class="grafico" id="g-ficha-svg"></div>` +
+        `</div>`;
+
+      const datosCursos = cursos.map((par) => ({
+        l: par[0],
+        v: par[1],
+        cas: round2(100 - par[1]),
+      }));
+      G.apiladas($("g-ficha-svg"), datosCursos, {
+        izq: 80,
+        altoBarra: 20,
+        sep: 6,
+        etiqueta: "Resultados curso a curso de " + c[3],
+      });
+
+      if ($("btn-volver-loc")) {
+        $("btn-volver-loc").addEventListener("click", () => abrirLocalidad(c[1], false));
+      }
+      if ($("btn-llevar-anexo")) {
+        $("btn-llevar-anexo").addEventListener("click", () => {
+          const sl = $("sim-pct");
+          if (sl) {
+            sl.value = Math.round(c[6] * 2) / 2;
+            actualizarSimulador();
+            sl.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        });
+      }
+    }
+  }
+
+  function round2(x) {
+    return Math.round(x * 100) / 100;
+  }
+
   function renderBuscador() {
     const q = norm($("q-buscador") ? $("q-buscador").value.trim() : "");
     const cont = $("tabla-buscador");
@@ -129,20 +337,24 @@
       const totalCoinciden = filas.length;
       const mostrar = filas.slice(0, 35);
       info.textContent =
-        totalCoinciden === D.localidades.length
-          ? `Mostrando las ${mostrar.length} localidades con más votos de ${totalCoinciden} (escribe para filtrar cualquiera).`
-          : `${totalCoinciden} ${totalCoinciden === 1 ? "localidad encontrada" : "localidades encontradas"}${totalCoinciden > 35 ? " (mostrando las 35 con más votos)" : ""}.`;
+        (totalCoinciden === D.localidades.length
+          ? `Mostrando las ${mostrar.length} localidades con más votos de ${totalCoinciden}. `
+          : `${totalCoinciden} ${totalCoinciden === 1 ? "localidad encontrada" : "localidades encontradas"}${totalCoinciden > 35 ? " (mostrando 35)" : ""}. `) +
+        "Pulsa cualquier fila para abrir su gráfico de centros.";
 
       let html =
-        '<table class="datos"><thead><tr><th>Localidad</th><th>Prov.</th><th>Votos val.</th><th>Votos cas.</th><th>% Valenciano</th></tr></thead><tbody>';
+        '<table class="datos"><thead><tr><th>Localidad (pulsa para explorar)</th><th>Prov.</th><th>Votos val.</th><th>Votos cas.</th><th>% Valenciano</th></tr></thead><tbody>';
       mostrar.forEach((r) => {
         html +=
-          `<tr><td><b>${r[1]}</b></td><td>${r[0]}</td><td>${G.fmtN(r[2])}</td><td>${G.fmtN(r[3])}</td>` +
+          `<tr class="clicable" data-loc="${r[1]}"><td><b>${r[1]}</b></td><td>${r[0]}</td><td>${G.fmtN(r[2])}</td><td>${G.fmtN(r[3])}</td>` +
           `<td><b>${G.fmt(r[4], 1)} %</b><span class="minibarra"><span style="width:${r[4]}%"></span></span></td></tr>`;
       });
       if (!mostrar.length) html += '<tr><td colspan="5">Sin coincidencias para esa búsqueda.</td></tr>';
       html += "</tbody></table>";
       cont.innerHTML = html;
+      cont.querySelectorAll("tr[data-loc]").forEach((tr) => {
+        tr.addEventListener("click", () => abrirLocalidad(tr.getAttribute("data-loc"), true));
+      });
     } else {
       let filas = D.centros.filter((r) => {
         if (estadoProvBuscador !== "Todas" && r[0] !== estadoProvBuscador) return false;
@@ -154,14 +366,14 @@
       const mostrar = filas.slice(0, 35);
       info.textContent =
         `${totalCoinciden.toLocaleString("es-ES")} ${totalCoinciden === 1 ? "centro encontrado" : "centros encontrados"}` +
-        `${totalCoinciden > 35 ? " (mostrando los primeros 35; escribe localidad, nombre o código para acotar)" : ""}.`;
+        `${totalCoinciden > 35 ? " (mostrando los primeros 35)" : ""}. Pulsa cualquier centro para abrir su gráfico curso a curso.`;
 
       const fEt = (v) => (v == null ? "—" : G.fmt(v, 1) + " %");
       let html =
-        '<table class="datos"><thead><tr><th>Centro (código y localidad)</th><th>Red</th><th>Inf.</th><th>Pri.</th><th>ESO</th><th>Media val.</th></tr></thead><tbody>';
+        '<table class="datos"><thead><tr><th>Centro (pulsa para ver curso a curso)</th><th>Red</th><th>Inf.</th><th>Pri.</th><th>ESO</th><th>Media val.</th></tr></thead><tbody>';
       mostrar.forEach((r) => {
         html +=
-          `<tr><td><b>${r[3]}</b><br><span style="font-size:12px;color:var(--texto-2)">${r[1]} (${r[0]}) · cód. ${r[2]} · ${r[5]} cursos</span></td>` +
+          `<tr class="clicable" data-cod="${r[2]}"><td><b>${r[3]}</b><br><span style="font-size:12px;color:var(--texto-2)">${r[1]} (${r[0]}) · cód. ${r[2]} · ${r[5]} cursos</span></td>` +
           `<td><span class="insignia">${r[4]}</span></td>` +
           `<td>${fEt(r[7])}</td><td>${fEt(r[8])}</td><td>${fEt(r[9])}</td>` +
           `<td><b>${G.fmt(r[6], 1)} %</b><span class="minibarra"><span style="width:${r[6]}%"></span></span></td></tr>`;
@@ -169,22 +381,20 @@
       if (!mostrar.length) html += '<tr><td colspan="6">Sin coincidencias para esa búsqueda.</td></tr>';
       html += "</tbody></table>";
       cont.innerHTML = html;
+      cont.querySelectorAll("tr[data-cod]").forEach((tr) => {
+        tr.addEventListener("click", () => abrirCentro(tr.getAttribute("data-cod"), true));
+      });
     }
   }
 
   function dibujarTodo() {
-    // 1. Provincias
     G.apiladas($("g-provincias"), D.provincias, {
       izq: 170,
       altoBarra: 26,
       sep: 11,
       etiqueta: "Resultados en votos por provincia y total autonómico",
     });
-
-    // 2. Comarcas
     dibujarComarcas();
-
-    // 3. Gradiente urbano, grandes ciudades y áreas metropolitanas
     G.apiladas($("g-tamano"), D.tamano, {
       izq: 220,
       altoBarra: 22,
@@ -204,22 +414,13 @@
       colorear50: true,
       etiqueta: "Comparación entre capitales y sus coronas metropolitanas",
     });
-
-    // 4. Pública vs Concertada-Privada
     G.grupos($("g-titularidad-prov"), D.titularidad_ambito, {
       izq: 170,
       max: 90,
       colores: [0, 1],
       etiqueta: "Media de voto al valenciano por curso según titularidad y provincia",
     });
-    G.grupos($("g-titularidad-ciudades"), D.titularidad_ciudades, {
-      izq: 155,
-      max: 100,
-      colores: [0, 1],
-      etiqueta: "Pública frente a privada-concertada dentro de las principales ciudades",
-    });
-
-    // 5. Evolución Infantil -> ESO y peso de la concertada
+    dibujarCiudadesMixtas();
     G.lineas($("g-cursos"), D.series_cursos, {
       ymin: 20,
       ymax: 70,
@@ -241,8 +442,6 @@
       paso: 20,
       etiqueta: "Porcentaje de cursos pertenecientes a centros privados-concertados en cada etapa",
     });
-
-    // 6. Polarización y CRA
     dibujarPolarizacion();
     G.barras($("g-pueblos-c"), D.pueblos_interior_c, {
       izq: 235,
@@ -251,9 +450,9 @@
       colorear50: true,
       etiqueta: "Municipios rurales de ámbito lingüístico castellano con mayoría de voto al valenciano",
     });
+    dibujarFicha();
   }
 
-  // Inicializar controles interactivos
   crearBotones(
     "b-comarcas",
     [
@@ -268,7 +467,39 @@
     (k) => {
       estadoComarcas = k;
       dibujarComarcas();
-    }
+    },
+    "Filtrar:"
+  );
+
+  crearBotones(
+    "b-orden-comarcas",
+    [
+      ["val", "Por % valenciano"],
+      ["votos", "Por volumen de votos"],
+    ],
+    estadoOrdenComarcas,
+    (k) => {
+      estadoOrdenComarcas = k;
+      dibujarComarcas();
+    },
+    "Ordenar:"
+  );
+
+  crearBotones(
+    "b-ciudades-mixtas",
+    [
+      ["grandes", "12 grandes ciudades"],
+      ["brecha", "Mayores brechas pública − concertada"],
+      ["València", "Provincia de València"],
+      ["Alacant", "Provincia de Alacant"],
+      ["Castelló", "Provincia de Castelló"],
+    ],
+    estadoGrupoMixtas,
+    (k) => {
+      estadoGrupoMixtas = k;
+      dibujarCiudadesMixtas();
+    },
+    "Explorar:"
   );
 
   crearBotones(
@@ -305,6 +536,35 @@
 
   if ($("sim-pct")) {
     $("sim-pct").addEventListener("input", actualizarSimulador);
+  }
+
+  // Botones rápidos de ciudades para explorar de un clic
+  const contRap = $("b-ejemplos-rapidos");
+  if (contRap) {
+    const sp = document.createElement("span");
+    sp.className = "etq-filtro";
+    sp.textContent = "Explorar municipio:";
+    contRap.appendChild(sp);
+    [
+      ["ALCOI", "Alcoi"],
+      ["VALÈNCIA", "València"],
+      ["ALACANT", "Alacant"],
+      ["ELX", "Elx"],
+      ["CASTELLÓ DE LA PLANA", "Castelló"],
+      ["GANDIA", "Gandia"],
+      ["TORRENT", "Torrent"],
+      ["VILA-REAL", "Vila-real"],
+      ["SAGUNT", "Sagunt"],
+      ["BENIDORM", "Benidorm"],
+    ].forEach(([raw, etq]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.clave = raw;
+      b.textContent = etq;
+      b.setAttribute("aria-pressed", raw === fichaActiva.id ? "true" : "false");
+      b.addEventListener("click", () => abrirLocalidad(raw, false));
+      contRap.appendChild(b);
+    });
   }
 
   crearBotones(
