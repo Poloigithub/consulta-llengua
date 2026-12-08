@@ -168,12 +168,14 @@
     const alto = m.t + m.b + datos.categorias.length * fila;
     const { svg, ancho } = lienzo(cont, alto, o.etiqueta, ancho0);
     const vmax = o.max ?? 100;
+    const unidad = o.unidad ?? " %";
     const X = (v) => m.l + (v / vmax) * (ancho - m.l - m.r);
+    const pasoG = o.paso || (vmax >= 80 ? 25 : 20);
 
-    [0, 25, 50, 75, 100].filter((v) => v <= vmax).forEach((v) => {
-      el("line", { x1: X(v), x2: X(v), y1: m.t, y2: alto - m.b, class: v === 50 ? "ref" : "rejilla" }, svg);
-      texto(svg, X(v), alto - m.b + 16, v + " %", { class: "eje", "text-anchor": "middle" });
-    });
+    for (let v = 0; v <= vmax + 1e-9; v += pasoG) {
+      el("line", { x1: X(v), x2: X(v), y1: m.t, y2: alto - m.b, class: v === 50 && unidad === " %" ? "ref" : "rejilla" }, svg);
+      texto(svg, X(v), alto - m.b + 16, (o.prefijoMas && v > 0 ? "+" : "") + fmt(v, 0) + unidad, { class: "eje", "text-anchor": "middle" });
+    }
 
     const cols = datos.series.map((_, i) => color(o.colores ? o.colores[i] : i));
     datos.categorias.forEach((cat, i) => {
@@ -188,10 +190,11 @@
         const g = el("g", { class: "barra" }, svg);
         el("rect", { x: m.l, y, width: ancho - m.l, height: altoB, fill: "transparent" }, g);
         el("rect", { x: m.l, y: y + 1, width: Math.max(0, X(d.v) - m.l), height: altoB - 2, rx: 2, fill: cols[j], class: "activo" }, g);
-        texto(g, X(d.v) + 5, y + altoB / 2 + 4, fmt(d.v, 1) + " %", { class: "valor pequeno" });
+        const txtVal = (o.prefijoMas && d.v > 0 ? "+" : "") + fmt(d.v, 1) + unidad;
+        texto(g, X(d.v) + 5, y + altoB / 2 + 4, txtVal, { class: "valor pequeno" });
         const extra = d.extra ? `<br>${d.extra}` : "";
         const nTxt = d.n != null ? `<br>${fmtN(d.n)} centros` : "";
-        bindTip(g, `<b>${cat}</b> · ${s.nombre}<br>Valenciano medio: <b>${fmt(d.v, 2)} %</b>${nTxt}${extra}`);
+        bindTip(g, `<b>${cat}</b> · ${s.nombre}<br><b>${(o.prefijoMas && d.v > 0 ? "+" : "") + fmt(d.v, 2) + unidad}</b>${nTxt}${extra}`);
       });
     });
     leyenda(cont, datos.series.map((s) => s.nombre), cols);
@@ -309,6 +312,22 @@
       .join(" ");
   }
 
+  function colorDerecha(v) {
+    if (v == null) return css("--fondo-2");
+    // Divergente centrada en 50 %: 25 % izquierda (#c9533b) -> 50 % neutro (#e8e5de) -> 75 % derecha (#3456a8)
+    const t = Math.max(0, Math.min(1, (v - 25) / 50));
+    const lerp = (a, b, f) => Math.round(a + (b - a) * f);
+    let r, g, b;
+    if (t < 0.5) {
+      const f = t / 0.5;
+      r = lerp(201, 232, f); g = lerp(83, 229, f); b = lerp(59, 222, f);
+    } else {
+      const f = (t - 0.5) / 0.5;
+      r = lerp(232, 52, f); g = lerp(229, 86, f); b = lerp(222, 168, f);
+    }
+    return `rgb(${r},${g},${b})`;
+  }
+
   function mapaCV(cont, items, o = {}) {
     if (!cont || !items || !items.length) return;
     const ancho0 = medir(cont);
@@ -316,16 +335,17 @@
     const alto = Math.round(ancho * (o.propAlto || 0.92));
     const { svg } = lienzo(cont, alto, o.etiqueta, ancho);
     const { P } = proyectar(items, ancho, alto, 14);
-    const modoRenta = o.variable === "renta";
-    const modoExt = o.variable === "ext";
+    const vMode = o.variable || "voto";
     const rMin = o.rMin ?? 10500, rMax = o.rMax ?? 19000;
 
     items.forEach((d) => {
-      const fill = modoRenta
-        ? colorRenta(d.ren, rMin, rMax)
-        : modoExt
-        ? colorRenta(d.ext, o.eMin ?? 3, o.eMax ?? 35)
-        : colorVoto(d.v);
+      const fill =
+        vMode === "renta" ? colorRenta(d.ren, rMin, rMax) :
+        vMode === "ext" ? colorRenta(d.ext, o.eMin ?? 3, o.eMax ?? 35) :
+        vMode === "der" ? colorDerecha(d.der) :
+        vMode === "comp" ? colorRenta(d.comp, 3, 30) :
+        vMode === "hab" ? colorVoto(d.hab) :
+        colorVoto(d.v);
       const p = el(
         "path",
         {
@@ -339,29 +359,48 @@
       );
       const votoTxt =
         d.v != null
-          ? `<br>Valenciano: <b>${fmt(d.v, 1)} %</b> · Castellano: <b>${fmt(100 - d.v, 1)} %</b> (${fmtN(d.n)} votos)`
-          : "<br>Sin votos propios en el resumen municipal";
-      const renTxt = d.ren != null ? `<br>Renta neta media 2024: <b>${fmtN(d.ren)} €/persona</b>` : "";
+          ? `<br>Consulta 2025: <b>${fmt(d.v, 1)} % val.</b> · ${fmt(100 - d.v, 1)} % cas. (${fmtN(d.n)} votos)`
+          : "<br>Sin centro propio en el resumen municipal";
+      const cortsTxt =
+        d.der != null
+          ? `<br>Corts 2023: <b>${fmt(d.der, 1)} % PP+Vox+Cs</b> · ${fmt(d.comp, 1)} % Compromís`
+          : "";
+      const habTxt = d.hab != null ? `<br>Sabe hablar valenciano (Censo): <b>${fmt(d.hab, 1)} %</b>` : "";
+      const renTxt = d.ren != null ? `<br>Renta neta media 2024: <b>${fmtN(d.ren)} €/pers.</b>` : "";
       const extTxt = d.ext != null ? `<br>Población extranjera 2024: <b>${fmt(d.ext, 1)} %</b>` : "";
-      bindTip(p, `<b>${d.l}</b> (${d.prov})${votoTxt}${renTxt}${extTxt}`);
+      bindTip(p, `<b>${d.l}</b> (${d.prov})${votoTxt}${cortsTxt}${habTxt}${renTxt}${extTxt}`);
       if (o.alClic && d.v != null) {
         p.addEventListener("click", () => o.alClic(d));
       }
     });
 
-    // Leyenda compacta de escala continua
     const ley = document.createElement("div");
     ley.className = "leyenda-escala";
-    if (modoRenta) {
+    if (vMode === "renta") {
       ley.innerHTML =
         `<span>Menor renta (~11.000 €)</span>` +
         `<i class="barra-grad" style="background:linear-gradient(90deg,rgb(237,244,236),rgb(17,118,92))"></i>` +
         `<span>Mayor renta (~19.000 €+)</span>`;
-    } else if (modoExt) {
+    } else if (vMode === "ext") {
       ley.innerHTML =
         `<span>Menor % extranjera (~3 %)</span>` +
         `<i class="barra-grad" style="background:linear-gradient(90deg,rgb(237,244,236),rgb(17,118,92))"></i>` +
         `<span>Mayor % extranjera (~35 %+)</span>`;
+    } else if (vMode === "der") {
+      ley.innerHTML =
+        `<span>≤ 25 % PP+Vox+Cs</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,#c9533b,#e8e5de 50%,#3456a8)"></i>` +
+        `<span>≥ 75 % PP+Vox+Cs (Corts 2023)</span>`;
+    } else if (vMode === "comp") {
+      ley.innerHTML =
+        `<span>Menor voto Compromís (~3 %)</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,rgb(237,244,236),rgb(17,118,92))"></i>` +
+        `<span>Mayor voto Compromís (~30 %+)</span>`;
+    } else if (vMode === "hab") {
+      ley.innerHTML =
+        `<span>0 % sabe hablar val.</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,#eb6834,#e8e5de 50%,#2a78d6)"></i>` +
+        `<span>100 % sabe hablar val. (Censo BDT)</span>`;
     } else {
       ley.innerHTML =
         `<span>100 % Castellano</span>` +
@@ -616,5 +655,128 @@
     dibujarPanel(c2, "Privada / concertada (8 centros: 9,0 % relig. · 37,0 % laica)", false);
   }
 
-  window.G = { apiladas, barras, grupos, lineas, mapaCV, mapaValencia, mapaCastelloCiudad, fmt, fmtN };
+  /* ---------- Gráfico de dispersión 2D (municipios o comarcas) ---------- */
+  function dispersion(cont, puntos, o = {}) {
+    if (!cont || !puntos || !puntos.length) return;
+    const xKey = o.xKey || "der";
+    const yKey = o.yKey || "v";
+    const validos = puntos.filter((d) => d[xKey] != null && d[yKey] != null);
+    const alto = o.alto || 395;
+    const m = { t: 18, r: 22, b: 42, l: 46 };
+    const { svg, ancho } = lienzo(cont, alto, o.etiqueta);
+
+    const xmin = o.xmin ?? 0;
+    const xmax = o.xmax ?? 100;
+    const ymin = o.ymin ?? 0;
+    const ymax = o.ymax ?? 100;
+    const X = (v) => m.l + ((v - xmin) / (xmax - xmin)) * (ancho - m.l - m.r);
+    const Y = (v) => alto - m.b - ((v - ymin) / (ymax - ymin)) * (alto - m.t - m.b);
+
+    if (o.cuadranteTransversal && xmin < 50 && xmax > 50) {
+      el(
+        "rect",
+        {
+          x: X(50),
+          y: Y(ymax),
+          width: X(xmax) - X(50),
+          height: Y(50) - Y(ymax),
+          fill: color(2),
+          "fill-opacity": 0.09,
+        },
+        svg
+      );
+    }
+
+    const pasoX = o.pasoX || (xmax - xmin <= 50 ? 10 : 20);
+    for (let v = Math.ceil(xmin / pasoX) * pasoX; v <= xmax + 1e-9; v += pasoX) {
+      el("line", { x1: X(v), x2: X(v), y1: m.t, y2: alto - m.b, class: v === o.xRef ? "ref" : "rejilla" }, svg);
+      texto(svg, X(v), alto - m.b + 16, v + " %", { class: "eje", "text-anchor": "middle" });
+    }
+    for (let v = 0; v <= 100; v += 25) {
+      if (v < ymin || v > ymax) continue;
+      el("line", { x1: m.l, x2: ancho - m.r, y1: Y(v), y2: Y(v), class: v === o.yRef ? "ref" : "rejilla" }, svg);
+      texto(svg, m.l - 6, Y(v) + 4, v + " %", { class: "eje", "text-anchor": "end" });
+    }
+    if (o.xRef != null && o.xRef >= xmin && o.xRef <= xmax) {
+      el("line", { x1: X(o.xRef), x2: X(o.xRef), y1: m.t, y2: alto - m.b, class: "ref" }, svg);
+    }
+    if (o.diagonal) {
+      const d0 = Math.max(xmin, ymin), d1 = Math.min(xmax, ymax);
+      el("line", { x1: X(d0), y1: Y(d0), x2: X(d1), y2: Y(d1), class: "ref" }, svg);
+      texto(svg, X(d1) - 6, Y(d1) + 14, "Voto 2025 = Censo hablantes", { class: "eje nota", "text-anchor": "end" });
+    }
+    if (o.etiquetaX) {
+      texto(svg, (m.l + ancho - m.r) / 2, alto - 6, o.etiquetaX, { class: "eje", "text-anchor": "middle" });
+    }
+    if (o.cuadranteTransversal) {
+      texto(svg, ancho - m.r - 6, m.t + 14, o.textoCuadrante || "Derecha > 50 % y Valenciano > 50 %", {
+        class: "eje nota",
+        "text-anchor": "end",
+        style: `fill:${color(2)};font-weight:700;`,
+      });
+    }
+
+    const maxN = Math.max(...validos.map((d) => d.n || 1), 1);
+    const ordenados = validos.slice().sort((a, b) => (b.n || 0) - (a.n || 0));
+    ordenados.forEach((d) => {
+      const xv = d[xKey], yv = d[yKey];
+      const cx = X(xv), cy = Y(yv);
+      const r = 3.5 + 11.5 * Math.sqrt((d.n || 1) / maxN);
+      const esTrans = o.cuadranteTransversal && xv > 50 && yv > 50;
+      const fill = esTrans ? color(2) : yv >= 50 ? color(0) : color(1);
+      const nodo = el(
+        "circle",
+        {
+          cx: cx.toFixed(1),
+          cy: cy.toFixed(1),
+          r: r.toFixed(1),
+          fill,
+          "fill-opacity": 0.78,
+          stroke: css("--fondo"),
+          "stroke-width": 1.1,
+          class: o.alClic && d.loc ? "punto-mapa" : "",
+        },
+        svg
+      );
+      const extraHab = d.hab != null ? `<br>Sabe hablar valenciano (Censo BDT): <b>${fmt(d.hab, 1)} %</b>` : "";
+      const clicHint = o.alClic && d.loc ? "<br><i>Pulsa para abrir sus centros en el explorador</i>" : "";
+      bindTip(
+        nodo,
+        `<b>${d.l}</b> (${d.prov})<br>` +
+          `Voto valenciano 2025: <b>${fmt(d.v, 1)} %</b> (${fmtN(d.n)} votos)<br>` +
+          `Corts 2023: <b>${fmt(d.der, 1)} % PP+Vox+Cs</b> · <b>${fmt(d.comp, 1)} % Compromís</b>` +
+          extraHab +
+          clicHint
+      );
+      if (o.alClic && d.loc) {
+        nodo.addEventListener("click", () => o.alClic(d));
+      }
+    });
+
+    // Etiquetas legibles con halo sobre los municipios/comarcas destacados
+    ordenados
+      .filter((d) => d.dest)
+      .forEach((d) => {
+        const cx = X(d[xKey]), cy = Y(d[yKey]);
+        const alIzq = cx > ancho - 95;
+        texto(svg, alIzq ? cx - 6 : cx + 6, cy - 4, d.l.replace("Castelló de la Plana", "Castelló"), {
+          class: "valor pequeno",
+          "text-anchor": alIzq ? "end" : "start",
+          "pointer-events": "none",
+          style: "font-weight:700;paint-order:stroke;stroke:var(--fondo);stroke-width:3px;stroke-linejoin:round;",
+        });
+      });
+
+    if (o.cuadranteTransversal) {
+      leyenda(
+        cont,
+        ["Mayoría valenciano y derecha > 50 % (transversal)", "Mayoría valenciano (izquierda ≥ 50 %)", "Mayoría castellano (< 50 % val.)"],
+        [color(2), color(0), color(1)]
+      );
+    } else {
+      leyenda(cont, ["Mayoría valenciano (≥ 50 %)", "Mayoría castellano (< 50 %)"], [color(0), color(1)]);
+    }
+  }
+
+  window.G = { apiladas, barras, grupos, lineas, mapaCV, mapaValencia, mapaCastelloCiudad, dispersion, fmt, fmtN };
 })();

@@ -18,6 +18,10 @@
   let estadoCsMapaNivel = "comarcas";
   let estadoCsMapaVar = "voto";
   let estadoCsFiltroCentros = "todos";
+  let estadoTijera4c = "brechas";
+  let estadoIdeoNivel = "municipios";
+  let estadoIdeoEje = "der";
+  let estadoConocVista = "ciudades15";
   let estadoGrupoMixtas = "grandes";
   let estadoPolarizacion = "total";
   let estadoLineas = 3;
@@ -64,12 +68,18 @@
 
   function dibujarMapaCV() {
     const items = estadoMapaNivel === "municipios" ? D.mapa_municipios : D.mapa_comarcas;
-    const varMapa = estadoMapaNivel === "comarcas" && estadoMapaVar === "renta" ? "voto" : estadoMapaVar;
+    const soloMun = estadoMapaVar === "renta" || estadoMapaVar === "ext";
+    const varMapa = estadoMapaNivel === "comarcas" && soloMun ? "voto" : estadoMapaVar;
     const contVar = $("b-mapa-var");
-    if (contVar) contVar.style.display = estadoMapaNivel === "municipios" ? "flex" : "none";
+    if (contVar) {
+      contVar.querySelectorAll("button").forEach((btn, idx) => {
+        // Los botones 4 y 5 (Renta y % extranjera) aplican a municipios; los otros 4 funcionan en comarcas y municipios
+        if (idx >= 4) btn.style.display = estadoMapaNivel === "municipios" ? "inline-block" : "none";
+      });
+    }
     G.mapaCV($("g-mapa-cv"), items, {
       variable: varMapa,
-      etiqueta: "Mapa coroplético de resultados de la consulta lingüística",
+      etiqueta: "Mapa coroplético de resultados de la consulta lingüística, Corts 2023 y Censo",
       alClic:
         estadoMapaNivel === "municipios"
           ? (d) => {
@@ -98,9 +108,15 @@
       estadoCsMapaNivel === "municipios"
         ? D.mapa_municipios.filter((d) => d.prov === "Castelló")
         : D.mapa_comarcas.filter((d) => d.prov === "Castelló");
-    const varMapa = estadoCsMapaNivel === "comarcas" ? "voto" : estadoCsMapaVar;
+    const soloMunCs = estadoCsMapaVar === "renta" || estadoCsMapaVar === "ext";
+    const varMapa = estadoCsMapaNivel === "comarcas" && soloMunCs ? "voto" : estadoCsMapaVar;
     const contVar = $("b-cs-mapa-var");
-    if (contVar) contVar.style.display = estadoCsMapaNivel === "municipios" ? "flex" : "none";
+    if (contVar) {
+      contVar.style.display = "flex";
+      contVar.querySelectorAll("button").forEach((btn, idx) => {
+        if (idx >= 3) btn.style.display = estadoCsMapaNivel === "municipios" ? "inline-block" : "none";
+      });
+    }
     G.mapaCV($("g-mapa-cs"), items, {
       variable: varMapa,
       propAlto: 0.78,
@@ -230,6 +246,143 @@
       colores: [0, 1],
       etiqueta: "Comparación entre red pública y privada-concertada por municipio",
     });
+  }
+
+  function dibujarTijera4c() {
+    if (!D.tijera_4ciudades || !$("g-tijera-4c")) return;
+    const tit = $("t-tijera-4c");
+    if (estadoTijera4c === "brechas") {
+      if (tit) tit.textContent = "Brecha pública − concertada según la renta de la sección censal en las 4 grandes urbes";
+      G.grupos($("g-tijera-4c"), D.tijera_4ciudades.brechas, {
+        izq: 205,
+        max: 70,
+        paso: 20,
+        unidad: " p.",
+        prefijoMas: true,
+        colores: [3, 0],
+        etiqueta: "Brecha entre escuela pública y concertada en barrios bajo y sobre la mediana de renta",
+      });
+    } else {
+      const infoC = D.tijera_4ciudades.ciudades[estadoTijera4c];
+      if (!infoC) return;
+      if (tit) tit.textContent = infoC.titulo;
+      G.grupos($("g-tijera-4c"), infoC, {
+        izq: 220,
+        max: 85,
+        colores: [0, 1],
+        etiqueta: "Voto al valenciano por red y tramo de renta en " + infoC.titulo,
+      });
+    }
+  }
+
+  function dibujarDispersionIdeologia() {
+    if (!D.ideologia_lengua || !$("g-ideo-dispersion")) return;
+    const pts =
+      estadoIdeoNivel === "comarcas"
+        ? D.ideologia_lengua.comarcas_puntos
+        : D.ideologia_lengua.municipios_puntos;
+    const cfgEje = {
+      der: {
+        xKey: "der",
+        xmin: 15,
+        xmax: 85,
+        pasoX: 15,
+        xRef: 50,
+        cuadranteTransversal: true,
+        textoCuadrante:
+          estadoIdeoNivel === "comarcas"
+            ? "Derecha > 50 % y Valenciano > 50 % (6 comarcas)"
+            : "Derecha > 50 % y Valenciano > 50 % (108 de 191 mun.)",
+        etiquetaX: "% Voto a PP + Vox + Cs en Les Corts Valencianes (mayo 2023)",
+      },
+      comp: {
+        xKey: "comp",
+        xmin: 0,
+        xmax: 45,
+        pasoX: 10,
+        xRef: null,
+        cuadranteTransversal: false,
+        etiquetaX: "% Voto a Compromís en Les Corts Valencianes (mayo 2023)",
+      },
+      hab: {
+        xKey: "hab",
+        xmin: 0,
+        xmax: 100,
+        pasoX: 25,
+        xRef: 50,
+        diagonal: true,
+        cuadranteTransversal: false,
+        etiquetaX: "% Población de 3+ años que sabe hablar valenciano (Censo BDT)",
+      },
+    }[estadoIdeoEje];
+
+    G.dispersion($("g-ideo-dispersion"), pts, Object.assign({
+      yKey: "v",
+      ymin: 0,
+      ymax: 100,
+      yRef: 50,
+      etiqueta: "Relación entre voto autonómico 2023, conocimiento del valenciano y consulta escolar 2025",
+      alClic:
+        estadoIdeoNivel === "municipios"
+          ? (d) => {
+              if (d.loc && mapaLoc[d.loc]) abrirLocalidad(d.loc, true);
+            }
+          : null,
+    }, cfgEje));
+  }
+
+  function renderTablaTransversales() {
+    const cont = $("tabla-transversales");
+    if (!cont || !D.ideologia_lengua) return;
+    let html =
+      '<table class="datos"><thead><tr><th>Municipio</th><th>Der. 23</th><th>Val. 25</th><th>Votos</th></tr></thead><tbody>';
+    D.ideologia_lengua.transversales_top.slice(0, 10).forEach((r) => {
+      const match = D.localidades.find((x) => norm(x[1]) === norm(r.l));
+      const attr = match ? ` class="clicable" data-tr-loc="${match[1]}"` : "";
+      html +=
+        `<tr${attr}><td><b>${r.l}</b> <span style="font-size:11.5px;color:var(--texto-2)">(${r.prov})</span></td>` +
+        `<td>${G.fmt(r.der, 1)} %</td>` +
+        `<td><b style="color:var(--serie-1)">${G.fmt(r.v, 1)} %</b></td>` +
+        `<td>${G.fmtN(r.n)}</td></tr>`;
+    });
+    html += "</tbody></table>";
+    cont.innerHTML = html;
+    cont.querySelectorAll("tr[data-tr-loc]").forEach((tr) => {
+      tr.addEventListener("click", () => abrirLocalidad(tr.getAttribute("data-tr-loc"), true));
+    });
+  }
+
+  function dibujarConocimiento() {
+    if (!D.ideologia_lengua || !$("g-conocimiento")) return;
+    if (estadoConocVista === "ciudades15") {
+      G.grupos($("g-conocimiento"), D.ideologia_lengua.ciudades15_conocimiento, {
+        izq: 185,
+        max: 100,
+        altoBarra: 12,
+        colores: [0, 2, 3],
+        etiqueta: "Las 15 ciudades de más de 50.000 habitantes: voto 2025 frente a Censo BDT e INE ECEPOV 2021",
+      });
+    } else {
+      G.grupos($("g-conocimiento"), D.ideologia_lengua.comarcas_conocimiento, {
+        izq: 195,
+        max: 100,
+        altoBarra: 14,
+        colores: [0, 2],
+        etiqueta: "Comarcas con mayor sobrecumplimiento o brecha entre voto 2025 y Censo de hablantes",
+      });
+    }
+  }
+
+  function dibujarSeccionIdeologia() {
+    if (!D.ideologia_lengua) return;
+    dibujarDispersionIdeologia();
+    G.apiladas($("g-ideo-cuartiles"), D.ideologia_lengua.cuartiles_derecha, {
+      izq: 185,
+      altoBarra: 20,
+      sep: 8,
+      etiqueta: "Elección de lengua base por cuartil municipal de voto a PP+Vox+Cs en 2023",
+    });
+    dibujarConocimiento();
   }
 
   function dibujarPolarizacion() {
@@ -572,6 +725,7 @@
       colores: [0, 1],
       etiqueta: "Voto al valenciano por cuartil de renta de sección censal y red en València ciudad",
     });
+    dibujarTijera4c();
     dibujarMapaVlc();
     G.barras($("g-subtipos"), D.subtipo_centros, {
       izq: 185,
@@ -590,6 +744,7 @@
       etiqueta: "Voto al valenciano por cuartil de población extranjera municipal",
     });
     dibujarSeccionCastello();
+    dibujarSeccionIdeologia();
     dibujarPolarizacion();
     G.barras($("g-pueblos-c"), D.pueblos_interior_c, {
       izq: 235,
@@ -618,9 +773,12 @@
   crearBotones(
     "b-mapa-var",
     [
-      ["voto", "% Voto valenciano / castellano"],
-      ["renta", "Renta neta media 2024 (INE)"],
-      ["ext", "% Población extranjera (INE)"],
+      ["voto", "% Consulta 2025"],
+      ["der", "% PP+Vox+Cs (Corts 23)"],
+      ["comp", "% Compromís (Corts 23)"],
+      ["hab", "% Sabe hablar val. (Censo)"],
+      ["renta", "Renta neta 2024 (INE)"],
+      ["ext", "% Pob. extranjera (INE)"],
     ],
     estadoMapaVar,
     (k) => {
@@ -647,9 +805,11 @@
   crearBotones(
     "b-cs-mapa-var",
     [
-      ["voto", "% Voto valenciano / castellano"],
+      ["voto", "% Consulta 2025"],
+      ["der", "% PP+Vox+Cs (Corts 23)"],
+      ["hab", "% Sabe hablar val. (Censo)"],
       ["renta", "Renta neta 2024 (INE)"],
-      ["ext", "% Población extranjera (INE)"],
+      ["ext", "% Pob. extranjera (INE)"],
     ],
     estadoCsMapaVar,
     (k) => {
@@ -674,6 +834,66 @@
       renderTablaCastelloCentros();
     },
     "Mostrar:"
+  );
+
+  crearBotones(
+    "b-tijera-4c",
+    [
+      ["brechas", "Comparativa de las 4 ciudades (brechas)"],
+      ["vlc", "València (209)"],
+      ["cs", "Castelló de la Plana (57)"],
+      ["elx", "Elx (72)"],
+      ["alc", "Alacant (98)"],
+    ],
+    estadoTijera4c,
+    (k) => {
+      estadoTijera4c = k;
+      dibujarTijera4c();
+    },
+    "Ciudad:"
+  );
+
+  crearBotones(
+    "b-ideo-nivel",
+    [
+      ["municipios", "459 municipios"],
+      ["comarcas", "33 comarcas"],
+    ],
+    estadoIdeoNivel,
+    (k) => {
+      estadoIdeoNivel = k;
+      dibujarDispersionIdeologia();
+    },
+    "Nivel:"
+  );
+
+  crearBotones(
+    "b-ideo-eje",
+    [
+      ["der", "% PP + Vox + Cs (Corts 2023)"],
+      ["comp", "% Compromís (Corts 2023)"],
+      ["hab", "% Sabe hablar valenciano (Censo BDT)"],
+    ],
+    estadoIdeoEje,
+    (k) => {
+      estadoIdeoEje = k;
+      dibujarDispersionIdeologia();
+    },
+    "Eje horizontal:"
+  );
+
+  crearBotones(
+    "b-conoc-vista",
+    [
+      ["ciudades15", "15 ciudades > 50.000 hab. (Censo BDT + INE ECEPOV 2021)"],
+      ["comarcas", "Comarcas con mayor sobrecumplimiento o brecha (Censo BDT)"],
+    ],
+    estadoConocVista,
+    (k) => {
+      estadoConocVista = k;
+      dibujarConocimiento();
+    },
+    "Comparar:"
   );
 
   crearBotones(
@@ -887,6 +1107,7 @@
   dibujarTodo();
   actualizarSimulador();
   renderTablaCastelloCentros();
+  renderTablaTransversales();
   renderBuscador();
 
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", dibujarTodo);

@@ -298,7 +298,7 @@ def main() -> None:
     )
 
     # 13. Subtipo de titularidad (cooperativas vs concertados religiosos vs otros privados) y % extranjeros
-    cen_geo = pd.read_csv(DATA_PROC / "centros_geolocalizados.csv", dtype={"cod_centro": str})
+    cen_geo = pd.read_csv(DATA_PROC / "centros_geolocalizados.csv", dtype={"cod_centro": str, "cod_ine": str})
     t_sub = (
         cen_geo.groupby("subtipo_centro", as_index=False)
         .agg(
@@ -376,7 +376,134 @@ def main() -> None:
         "En el casco urbano, la red pública promedia un 69,65 % de valenciano (45 centros) frente al 9,00 % de los 4 concertados religiosos (+60,65 puntos de brecha).",
     )
 
-    print("Generadas 16 tablas analíticas (CSV + Markdown) en output/tablas/.")
+    # 17. Efecto tijera renta sección censal × red escolar en las 4 grandes ciudades (>10.000 votos)
+    rows_4c = []
+    for cod_c, nom_c in [
+        ("46250", "València"),
+        ("12040", "Castelló de la Plana (+Grau)"),
+        ("03065", "Elx"),
+        ("03014", "Alacant"),
+    ]:
+        sub_c = cen_geo[(cen_geo["cod_ine"] == cod_c) & cen_geo["renta_persona_secc"].notna()].copy()
+        med_r = float(sub_c["renta_persona_secc"].median())
+        baja = sub_c[sub_c["renta_persona_secc"] <= med_r]
+        alta = sub_c[sub_c["renta_persona_secc"] > med_r]
+        pub_all = sub_c[sub_c["titularidad"] == "Público"]
+        priv_all = sub_c[sub_c["titularidad"] != "Público"]
+
+        pb = float(baja[baja["titularidad"] == "Público"]["media_val"].mean())
+        pa = float(alta[alta["titularidad"] == "Público"]["media_val"].mean())
+        cb = float(baja[baja["titularidad"] != "Público"]["media_val"].mean())
+        ca = float(alta[alta["titularidad"] != "Público"]["media_val"].mean())
+        r_pub = float(pub_all["renta_persona_secc"].corr(pub_all["media_val"])) if len(pub_all) >= 3 else np.nan
+        r_priv = float(priv_all["renta_persona_secc"].corr(priv_all["media_val"])) if len(priv_all) >= 3 else np.nan
+        rows_4c.append({
+            "ciudad": nom_c,
+            "n_centros": int(len(sub_c)),
+            "mediana_renta_secc_eur": int(round(med_r)),
+            "val_pub_renta_baja": round(pb, 2),
+            "val_pub_renta_alta": round(pa, 2),
+            "val_conc_renta_baja": round(cb, 2),
+            "val_conc_renta_alta": round(ca, 2),
+            "brecha_renta_baja_pp": round(pb - cb, 2),
+            "brecha_renta_alta_pp": round(pa - ca, 2),
+            "ampliacion_brecha_pp": round((pa - ca) - (pb - cb), 2),
+            "r_renta_publica": round(r_pub, 3),
+            "r_renta_concertada": round(r_priv, 3),
+        })
+    t_4c = pd.DataFrame(rows_4c)
+    guardar_tabla(
+        t_4c,
+        "17_efecto_tijera_cuatro_grandes_ciudades",
+        "Efecto tijera intra-urbano (renta de la sección censal × titularidad) en las 4 grandes ciudades",
+        "División de los centros de cada ciudad según la mediana local de renta neta por persona (INE ADRH 2024) de sus secciones censales. En las cuatro grandes urbes, pasar de barrios bajo la mediana a barrios sobre la mediana amplía sistemáticamente la brecha lingüística entre red pública y concertada-privada.",
+    )
+
+    # 18. Cruce electoral Corts Valencianes 2023 vs elección de lengua base 2025
+    mun_full = pd.read_csv(DATA_PROC / "municipios_renta_2024.csv", dtype={"cod_ine": str})
+    mun_el = mun_full.dropna(subset=["pct_derecha_23"]).copy()
+    mun_el["cuartil_derecha_23"] = pd.qcut(
+        mun_el["pct_derecha_23"],
+        4,
+        labels=["Q1 (menor voto derecha 23)", "Q2", "Q3", "Q4 (mayor voto derecha 23)"],
+    )
+    t_el = (
+        mun_el.groupby("cuartil_derecha_23", observed=False, as_index=False)
+        .agg(
+            n_municipios=("cod_ine", "count"),
+            municipios_mayoria_val=("pct_valenciano", lambda s: int((s > 50).sum())),
+            media_pct_derecha_23=("pct_derecha_23", lambda s: round(s.mean(), 2)),
+            media_pct_comp_23=("pct_comp_23", lambda s: round(s.mean(), 2)),
+            votos_valenciano=("votos_valenciano", "sum"),
+            votos_totales=("votos_totales", "sum"),
+            media_simple_pct_val=("pct_valenciano", lambda s: round(s.mean(), 2)),
+        )
+    )
+    t_el["pct_val_ponderado"] = (t_el["votos_valenciano"] / t_el["votos_totales"] * 100).round(2)
+    r_comp = float(mun_el["pct_comp_23"].corr(mun_el["pct_valenciano"]))
+    r_der = float(mun_el["pct_derecha_23"].corr(mun_el["pct_valenciano"]))
+    r_psoe = float(mun_el["pct_psoe_23"].corr(mun_el["pct_valenciano"]))
+    der_may = mun_el[mun_el["pct_derecha_23"] > 50]
+    n_der = int(len(der_may))
+    n_trans = int((der_may["pct_valenciano"] > 50).sum())
+    guardar_tabla(
+        t_el,
+        "18_cruce_electoral_corts2023_municipios",
+        "Elección de lengua base por cuartil municipal de voto a PP+Vox+Cs en Les Corts 2023",
+        f"Cruce sobre {len(mun_el)} municipios. Correlaciones lineales con `% valenciano`: `% Compromís` r = {r_comp:+.3f}, `% PP+Vox+Cs` r = {r_der:+.3f}, `% PSPV` r = {r_psoe:+.3f}. De los {n_der} municipios con mayoría absoluta de voto a la derecha (>50 %) en Corts 2023, el valenciano ganó la consulta escolar (>50 %) en {n_trans} ({n_trans/n_der*100:.1f} %).",
+    )
+
+    t_trans = (
+        der_may[der_may["pct_valenciano"] > 50]
+        .sort_values("votos_totales", ascending=False)
+        .head(20)[[
+            "provincia", "nom_ine", "votos_totales", "pct_valenciano",
+            "pct_derecha_23", "pct_pp_23", "pct_vox_23", "pct_comp_23", "pct_psoe_23",
+        ]]
+        .reset_index(drop=True)
+    )
+    guardar_tabla(
+        t_trans,
+        "18b_municipios_voto_transversal",
+        "Los 20 mayores municipios con mayoría de derecha en Corts 2023 (>50 %) y victoria del valenciano en 2025 (>50 %)",
+        "Evidencia del voto transversal al valenciano en ciudades medias y capitales comarcales gobernadas o ganadas por el bloque PP+Vox+Cs en mayo de 2023.",
+    )
+
+    # 19. Conocimiento del valenciano (Censo BDT + INE ECEPOV 2021) frente a la consulta 2025
+    com_full = pd.read_csv(DATA_PROC / "comarcas_electoral_conocimiento.csv")
+    t_com_hab = (
+        com_full[[
+            "provincia", "comarca", "predominio_comarca", "votos_totales",
+            "pct_valenciano", "pct_sabe_hablar_bdt", "pct_entiende_bdt",
+            "brecha_voto_menos_habla_bdt", "pct_derecha_23", "pct_comp_23",
+        ]]
+        .sort_values("brecha_voto_menos_habla_bdt", ascending=False)
+        .reset_index(drop=True)
+    )
+    guardar_tabla(
+        t_com_hab,
+        "19_conocimiento_valenciano_comarcas",
+        "Las 33 comarcas: competencia oral en valenciano (Censo BDT), voto Corts 2023 y elección escolar 2025",
+        "En el conjunto de la Comunitat Valenciana, el porcentaje que declara saber hablar valenciano en el Censo BDT (51,18 %) coincide casi exactamente con el voto al valenciano en la consulta (50,53 %). Una brecha positiva (`% voto - % sabe hablar > 0`) indica comarcas donde la elección educativa supera la competencia oral censal.",
+    )
+
+    t_ec15 = (
+        mun_full.dropna(subset=["pct_habla_val_ecepov21"])
+        .sort_values("votos_totales", ascending=False)[[
+            "provincia", "nom_ine", "votos_totales", "pct_valenciano",
+            "pct_sabe_hablar_bdt", "brecha_voto_menos_habla_bdt",
+            "pct_habla_val_ecepov21", "brecha_voto_menos_ecepov21", "pct_derecha_23",
+        ]]
+        .reset_index(drop=True)
+    )
+    guardar_tabla(
+        t_ec15,
+        "20_conocimiento_valenciano_grandes_ciudades",
+        "Las 15 ciudades de más de 50.000 habitantes: Censo BDT (sabe hablar), INE ECEPOV 2021 (bien o con dificultad) y voto 2025",
+        "Fuente: GVA Banc de Dades Territorial (`C3D3293`, población de 3+ años que sabe hablar valenciano) e INE Encuesta de Características Esenciales de la Población y las Viviendas (`ECEPOV 2021`, tabla 55778, personas que hablan valenciano bien o con dificultad sobre hablantes de castellano).",
+    )
+
+    print("Generadas 21 tablas analíticas (CSV + Markdown) en output/tablas/.")
 
 
 if __name__ == "__main__":

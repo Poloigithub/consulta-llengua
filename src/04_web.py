@@ -359,17 +359,39 @@ def main() -> None:
             eso_v,
         ])
 
-    # 10. Mapas y datos socioeconómicos (comarcas, municipios y València ciudad)
+    # 10. Mapas y datos socioeconómicos, electorales (Corts 2023) y censales (BDT / ECEPOV 2021)
     raw_soc = DATA_RAW / "socioeconomico"
     mun_renta = pd.read_csv(DATA_PROC / "municipios_renta_2024.csv", dtype={"cod_ine": str})
+    com_el_con = pd.read_csv(DATA_PROC / "comarcas_electoral_conocimiento.csv")
     vlc_cen = pd.read_csv(DATA_PROC / "valencia_centros_barrios_renta.csv", dtype={"cod_centro": str, "cod_distrito": str})
     t_mren = pd.read_csv(TABLAS / "10_renta_municipal_cv.csv")
     t_vq = pd.read_csv(TABLAS / "12_valencia_cuartiles_barrio_ols.csv")
+    t_4c = pd.read_csv(TABLAS / "17_efecto_tijera_cuatro_grandes_ciudades.csv")
+    t_el_q = pd.read_csv(TABLAS / "18_cruce_electoral_corts2023_municipios.csv")
+    t_trans = pd.read_csv(TABLAS / "18b_municipios_voto_transversal.csv")
+    t_ec15 = pd.read_csv(TABLAS / "20_conocimiento_valenciano_grandes_ciudades.csv")
 
-    # Mapear cada comarca del GeoJSON a la fila de df_com
+    # Respaldo electoral/censal para los 542 municipios del mapa (incluidos aquellos sin colegio propio)
+    corts_sec_raw = pd.read_csv(raw_soc / "corts_2023_secciones_cv.csv", dtype={"cod_ine": str})
+    corts_all_mun = corts_sec_raw.groupby("cod_ine", as_index=False).agg(
+        vc=("votos_cand_23", "sum"), v_pp=("v_pp", "sum"), v_vox=("v_vox", "sum"),
+        v_cs=("v_cs", "sum"), v_comp=("v_comp", "sum"),
+    )
+    corts_all_mun["der"] = ((corts_all_mun["v_pp"] + corts_all_mun["v_vox"] + corts_all_mun["v_cs"]) / corts_all_mun["vc"].replace(0, np.nan) * 100).round(1)
+    corts_all_mun["comp"] = (corts_all_mun["v_comp"] / corts_all_mun["vc"].replace(0, np.nan) * 100).round(1)
+    corts_all_lookup = corts_all_mun.set_index("cod_ine").to_dict(orient="index")
+
+    bdt_raw = pd.read_csv(raw_soc / "bdt_conocimiento_valenciano_cv.csv", dtype={"cod_ine": str})
+    bdt_all_lookup = (
+        bdt_raw[bdt_raw["tipo_terr"] == "municipio"]
+        .set_index("cod_ine")["pct_sabe_hablar"]
+        .to_dict()
+    )
+
+    # Mapear cada comarca del GeoJSON a la fila de com_el_con (33 comarcas)
     com_gj = json.loads((raw_soc / "comarcas_cv_simplificado.json").read_text(encoding="utf-8"))
     com_lookup = {}
-    for _, r in df_com.iterrows():
+    for _, r in com_el_con.iterrows():
         k = norm_geo(r["comarca"])
         com_lookup[k] = r
         if "/" in k:
@@ -396,25 +418,36 @@ def main() -> None:
             "n": int(r["votos_totales"]) if r is not None else 0,
             "vv": int(r["votos_valenciano"]) if r is not None else 0,
             "vc": int(r["votos_castellano"]) if r is not None else 0,
+            "der": round(float(r["pct_derecha_23"]), 1) if r is not None and pd.notna(r.get("pct_derecha_23")) else None,
+            "comp": round(float(r["pct_comp_23"]), 1) if r is not None and pd.notna(r.get("pct_comp_23")) else None,
+            "hab": round(float(r["pct_sabe_hablar_bdt"]), 1) if r is not None and pd.notna(r.get("pct_sabe_hablar_bdt")) else None,
             "r": f["rings"],
         })
 
-    # Mapa de municipios (542) con votos y renta 2024
+    # Mapa de municipios (542) con votos, renta 2024, % extranjera, Corts 2023 y % sabe hablar BDT
     mun_gj = json.loads((raw_soc / "municipios_cv_simplificado.json").read_text(encoding="utf-8"))
     mr_lookup = mun_renta.set_index("cod_ine").to_dict(orient="index")
     mapa_municipios = []
     for f in mun_gj:
-        m_info = mr_lookup.get(f["cod_ine"], {})
+        cod_i = f["cod_ine"]
+        m_info = mr_lookup.get(cod_i, {})
+        c_fb = corts_all_lookup.get(cod_i, {})
         rp = m_info.get("renta_persona")
         ep = m_info.get("pct_extranjera")
+        der_v = m_info.get("pct_derecha_23") if pd.notna(m_info.get("pct_derecha_23")) else c_fb.get("der")
+        comp_v = m_info.get("pct_comp_23") if pd.notna(m_info.get("pct_comp_23")) else c_fb.get("comp")
+        hab_v = m_info.get("pct_sabe_hablar_bdt") if pd.notna(m_info.get("pct_sabe_hablar_bdt")) else bdt_all_lookup.get(cod_i)
         mapa_municipios.append({
-            "c": f["cod_ine"],
+            "c": cod_i,
             "l": f["nombre"],
             "prov": PROV_CORTA.get(f["provincia"], f["provincia"]),
             "v": round(float(m_info["pct_valenciano"]), 2) if pd.notna(m_info.get("pct_valenciano")) else None,
             "n": int(m_info["votos_totales"]) if pd.notna(m_info.get("votos_totales")) else 0,
             "ren": int(round(rp)) if pd.notna(rp) else None,
             "ext": round(float(ep), 1) if pd.notna(ep) else None,
+            "der": round(float(der_v), 1) if pd.notna(der_v) else None,
+            "comp": round(float(comp_v), 1) if pd.notna(comp_v) else None,
+            "hab": round(float(hab_v), 1) if pd.notna(hab_v) else None,
             "r": f["rings"],
         })
 
@@ -539,8 +572,199 @@ def main() -> None:
         for _, r in t_ext.iterrows()
     ]
 
-    # 11. Foco específico: Provincia de Castelló y Castelló de la Plana (+Grau)
-    cen_geo_all = pd.read_csv(DATA_PROC / "centros_geolocalizados.csv", dtype={"cod_centro": str, "codigo_postal": str})
+    # 11. Efecto tijera en las 4 grandes ciudades + Ideología (Corts 2023) y Conocimiento del valenciano
+    cen_geo_all = pd.read_csv(DATA_PROC / "centros_geolocalizados.csv", dtype={"cod_centro": str, "codigo_postal": str, "cod_ine": str})
+
+    tijera_4ciudades = {
+        "brechas": {
+            "categorias": [str(r["ciudad"]) for _, r in t_4c.iterrows()],
+            "series": [
+                {
+                    "nombre": "Barrios bajo la mediana de renta",
+                    "valores": [
+                        {
+                            "v": float(r["brecha_renta_baja_pp"]),
+                            "extra": f"Pública {r['val_pub_renta_baja']:.1f} % vs. Concertada {r['val_conc_renta_baja']:.1f} % (mediana {int(r['mediana_renta_secc_eur']):,} €)".replace(",", "X").replace(".", ",").replace("X", "."),
+                        }
+                        for _, r in t_4c.iterrows()
+                    ],
+                },
+                {
+                    "nombre": "Barrios sobre la mediana de renta",
+                    "valores": [
+                        {
+                            "v": float(r["brecha_renta_alta_pp"]),
+                            "extra": f"Pública {r['val_pub_renta_alta']:.1f} % vs. Concertada {r['val_conc_renta_alta']:.1f} % (+{r['ampliacion_brecha_pp']:.1f} p. más de brecha)".replace(".", ","),
+                        }
+                        for _, r in t_4c.iterrows()
+                    ],
+                },
+            ],
+        },
+        "ciudades": {},
+    }
+    for clave_c, fila_4c in zip(["vlc", "cs", "elx", "alc"], [r for _, r in t_4c.iterrows()]):
+        med_e = f"{int(fila_4c['mediana_renta_secc_eur']):,}".replace(",", ".")
+        tijera_4ciudades["ciudades"][clave_c] = {
+            "titulo": f"{fila_4c['ciudad']} ({int(fila_4c['n_centros'])} centros · mediana sección {med_e} €/pers.)",
+            "categorias": [f"Bajo la mediana (≤ {med_e} €)", f"Sobre la mediana (> {med_e} €)"],
+            "series": [
+                {
+                    "nombre": "Red pública",
+                    "valores": [
+                        {"v": float(fila_4c["val_pub_renta_baja"]), "extra": f"Brecha pub − conc: +{fila_4c['brecha_renta_baja_pp']:.1f} p.".replace(".", ",")},
+                        {"v": float(fila_4c["val_pub_renta_alta"]), "extra": f"Brecha pub − conc: +{fila_4c['brecha_renta_alta_pp']:.1f} p. (r renta = {fila_4c['r_renta_publica']:+.2f})".replace(".", ",")},
+                    ],
+                },
+                {
+                    "nombre": "Privada / concertada",
+                    "valores": [
+                        {"v": float(fila_4c["val_conc_renta_baja"])},
+                        {"v": float(fila_4c["val_conc_renta_alta"]), "extra": f"Correlación renta sección: r = {fila_4c['r_renta_concertada']:+.2f}".replace(".", ",")},
+                    ],
+                },
+            ],
+        }
+
+    # Mapear cod_ine -> clave de localidad en el buscador para clic directo desde el gráfico de dispersión
+    ine_to_loc_raw = (
+        cen_geo_all.dropna(subset=["cod_ine", "localidad"])
+        .groupby("cod_ine")["localidad"]
+        .agg(lambda s: s.value_counts().index[0])
+        .to_dict()
+    )
+    dest_cods = {
+        "46250", "03014", "03065", "12040", "12084", "46017", "46029",
+        "46085", "46007", "12135", "46131", "03099", "46220", "03031",
+    }
+    def limpiar_nom_ine(s: str) -> str:
+        base = str(s).split("/")[0].strip()
+        if "," in base:
+            p1, p2 = base.split(",", 1)
+            art = p2.strip()
+            base = (art + (" " if not art.endswith("'") else "") + p1.strip()).strip()
+        return base[:1].upper() + base[1:] if base else base
+
+    municipios_puntos = []
+    for _, r in mun_renta.dropna(subset=["pct_derecha_23", "pct_valenciano"]).sort_values("votos_totales", ascending=False).iterrows():
+        cod_i = r["cod_ine"]
+        municipios_puntos.append({
+            "c": cod_i,
+            "l": limpiar_nom_ine(r["nom_ine"]),
+            "loc": ine_to_loc_raw.get(cod_i, ""),
+            "prov": PROV_CORTA.get(r["provincia"], r["provincia"]),
+            "n": int(r["votos_totales"]),
+            "v": round(float(r["pct_valenciano"]), 2),
+            "der": round(float(r["pct_derecha_23"]), 2),
+            "comp": round(float(r["pct_comp_23"]), 2),
+            "psoe": round(float(r["pct_psoe_23"]), 2),
+            "hab": round(float(r["pct_sabe_hablar_bdt"]), 2) if pd.notna(r.get("pct_sabe_hablar_bdt")) else None,
+            "dest": 1 if cod_i in dest_cods else 0,
+        })
+
+    dest_coms = {
+        "Valencia", "L´Alacantí", "La Plana Alta", "La Plana Baixa", "L'Horta Sud",
+        "La Marina Alta", "La Marina Baixa", "La Serranía", "L'Alt Maestrat",
+        "El La Vega Baja/ El Baix Segura", "El Camp de Morvedre", "La Ribera Baixa",
+    }
+    comarcas_puntos = []
+    for _, r in com_el_con.sort_values("votos_totales", ascending=False).iterrows():
+        nom_c = str(r["comarca"])
+        etq_c = nom_c.split("/")[0].replace("El La Vega Baja", "La Vega Baja").strip()
+        comarcas_puntos.append({
+            "l": etq_c,
+            "prov": PROV_CORTA.get(r["provincia"], r["provincia"]),
+            "n": int(r["votos_totales"]),
+            "v": round(float(r["pct_valenciano"]), 2),
+            "der": round(float(r["pct_derecha_23"]), 2),
+            "comp": round(float(r["pct_comp_23"]), 2),
+            "hab": round(float(r["pct_sabe_hablar_bdt"]), 2),
+            "ent": round(float(r["pct_entiende_bdt"]), 2),
+            "br": round(float(r["brecha_voto_menos_habla_bdt"]), 2),
+            "dest": 1 if nom_c in dest_coms else 0,
+        })
+
+    cuartiles_derecha = [
+        {
+            "l": f"{r['cuartil_derecha_23']} (~{r['media_pct_derecha_23']:.0f} % der.)".replace(".", ","),
+            "v": float(r["pct_val_ponderado"]),
+            "cas": round(100.0 - float(r["pct_val_ponderado"]), 2),
+            "votos_val": int(r["votos_valenciano"]),
+            "votos_cas": int(r["votos_totales"] - r["votos_valenciano"]),
+            "n": int(r["votos_totales"]),
+        }
+        for _, r in t_el_q.iterrows()
+    ]
+
+    transversales_top = [
+        {
+            "l": limpiar_nom_ine(r["nom_ine"]),
+            "prov": PROV_CORTA.get(r["provincia"], r["provincia"]),
+            "n": int(r["votos_totales"]),
+            "v": round(float(r["pct_valenciano"]), 1),
+            "der": round(float(r["pct_derecha_23"]), 1),
+            "pp": round(float(r["pct_pp_23"]), 1),
+            "vox": round(float(r["pct_vox_23"]), 1),
+            "comp": round(float(r["pct_comp_23"]), 1),
+            "psoe": round(float(r["pct_psoe_23"]), 1),
+        }
+        for _, r in t_trans.head(15).iterrows()
+    ]
+
+    ciudades15_conocimiento = {
+        "categorias": [limpiar_nom_ine(r["nom_ine"]) for _, r in t_ec15.iterrows()],
+        "series": [
+            {
+                "nombre": "% Voto lengua base valenciano (2025)",
+                "valores": [
+                    {
+                        "v": round(float(r["pct_valenciano"]), 1),
+                        "extra": f"{int(r['votos_totales']):,} votos · Brecha vs. Censo BDT: {r['brecha_voto_menos_habla_bdt']:+.1f} p.".replace(",", "X").replace(".", ",").replace("X", "."),
+                    }
+                    for _, r in t_ec15.iterrows()
+                ],
+            },
+            {
+                "nombre": "% Sabe hablar valenciano (Censo BDT)",
+                "valores": [{"v": round(float(r["pct_sabe_hablar_bdt"]), 1)} for _, r in t_ec15.iterrows()],
+            },
+            {
+                "nombre": "% Habla bien o con dificultad (INE ECEPOV 2021)",
+                "valores": [
+                    {
+                        "v": round(float(r["pct_habla_val_ecepov21"]), 1),
+                        "extra": f"Brecha voto − ECEPOV: {r['brecha_voto_menos_ecepov21']:+.1f} p.".replace(".", ","),
+                    }
+                    for _, r in t_ec15.iterrows()
+                ],
+            },
+        ],
+    }
+
+    # Comarcas con mayor sobrecumplimiento y mayor retracción respecto al Censo de hablantes (BDT)
+    com_ord_hab = com_el_con.sort_values("brecha_voto_menos_habla_bdt", ascending=False)
+    com_sel_hab = pd.concat([com_ord_hab.head(9), com_ord_hab.tail(5)]).drop_duplicates(subset=["comarca"])
+    comarcas_conocimiento = {
+        "categorias": [str(r["comarca"]).split("/")[0].replace("El La Vega Baja", "La Vega Baja").strip() for _, r in com_sel_hab.iterrows()],
+        "series": [
+            {
+                "nombre": "% Voto lengua base valenciano (2025)",
+                "valores": [
+                    {
+                        "v": round(float(r["pct_valenciano"]), 1),
+                        "extra": f"Diferencia voto − habla activa: {r['brecha_voto_menos_habla_bdt']:+.1f} p. (entiende: {r['pct_entiende_bdt']:.1f} %)".replace(".", ","),
+                    }
+                    for _, r in com_sel_hab.iterrows()
+                ],
+            },
+            {
+                "nombre": "% Sabe hablar valenciano (Censo BDT)",
+                "valores": [{"v": round(float(r["pct_sabe_hablar_bdt"]), 1)} for _, r in com_sel_hab.iterrows()],
+            },
+        ],
+    }
+
+    # 12. Foco específico: Provincia de Castelló y Castelló de la Plana (+Grau)
     cs_ciudades15 = []
     for _, r in (
         df_mun_arm[df_mun_arm["provincia"].str.contains("Castell")]
@@ -703,6 +927,15 @@ def main() -> None:
         "cv_renta_cuartiles": cv_renta_cuartiles,
         "subtipo_centros": subtipo_centros,
         "cv_extranjera_cuartiles": cv_extranjera_cuartiles,
+        "tijera_4ciudades": tijera_4ciudades,
+        "ideologia_lengua": {
+            "municipios_puntos": municipios_puntos,
+            "comarcas_puntos": comarcas_puntos,
+            "cuartiles_derecha": cuartiles_derecha,
+            "transversales_top": transversales_top,
+            "ciudades15_conocimiento": ciudades15_conocimiento,
+            "comarcas_conocimiento": comarcas_conocimiento,
+        },
         "castello": {
             "ciudades15": cs_ciudades15,
             "prov_subtipos": cs_prov_subtipos,

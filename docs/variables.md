@@ -77,3 +77,10 @@ Todas las tablas limpias generadas por `src/01_extraer_y_limpiar.py` se guardan 
 | `pct_castellano` | decimal | Porcentaje de votos a lengua base castellano en ese aulario y curso. |
 | `nivel` | texto | Etapa derivada (`INF` o `PRI`). |
 | `orden_curso` | entero | Orden secuencial del curso (`1` a `10`). |
+
+## 6. Tablas enriquecidas (`src/01b_socioeconomico.py`)
+
+- **`centros_geolocalizados.csv` (1.753 filas):** añade a cada centro `longitud`, `latitud`, `codigo_postal`, `subtipo_centro` (`Público`, `Cooperativa de enseñanza`, `Concertado religioso`, `Otro privado/concertado`), `cod_ine`, `cod_secc_10` (sección censal de 10 dígitos), `renta_persona_secc`, `renta_hogar_secc`, `pct_extranjera_secc` y voto autonómico 2023 en la sección (`pct_derecha_secc`, `pct_izquierda_secc`, `pct_pp_secc`, `pct_vox_secc`, `pct_psoe_secc`, `pct_comp_secc`).
+- **`municipios_renta_2024.csv` (461 filas):** agrega los votos de la consulta por código municipal INE (`cod_ine`, desambiguando pedanías homónimas entre provincias por prefijo provincial `03`/`12`/`46`) y cruza `renta_persona`, `pct_extranjera`, porcentajes de voto en Les Corts 2023 (`pct_derecha_23`, `pct_pp_23`, `pct_vox_23`, `pct_psoe_23`, `pct_comp_23`), conocimiento censal del valenciano (`pct_sabe_hablar_bdt`, `pct_entiende_bdt`, `brecha_voto_menos_habla_bdt`) y competencia ECEPOV 2021 en las 15 ciudades > 50.000 habitantes (`pct_habla_val_ecepov21`, `brecha_voto_menos_ecepov21`).
+- **`comarcas_electoral_conocimiento.csv` (33 filas):** une a las 33 demarcaciones comarcales de la consulta el voto a candidaturas en Corts 2023 (`pct_derecha_23`, `pct_comp_23`, etc.) y las tasas comarcales de conocimiento oral y comprensión del valenciano del Censo BDT (`pct_sabe_hablar_bdt`, `pct_entiende_bdt`, unificando *L'Horta Oest* y *L'Horta Sud* en la demarcación vigente de *L'Horta Sud*).
+- **`valencia_centros_barrios_renta.csv` (209 filas):** detalle de los centros de València ciudad con `barrio` (88), `distrito` (19), `cod_secc_10`, renta 2024, demografía y voto Corts 2023.

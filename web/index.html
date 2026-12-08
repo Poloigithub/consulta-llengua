@@ -23,7 +23,7 @@
 <meta name="twitter:image" content="https://poloigithub.github.io/consulta-llengua/miniatura.png">
 <meta name="twitter:image:alt" content="Resultados de la consulta de la lengua base en la Comunitat Valenciana por provincia.">
 <meta name="author" content="@poloi">
-<link rel="stylesheet" href="estilos.css?v=20261207">
+<link rel="stylesheet" href="estilos.css?v=20261208b">
 </head>
 <body>
 <nav class="indice" aria-label="Secciones">
@@ -32,14 +32,15 @@
   <a href="#urbano">3. Campo y ciudad</a>
   <a href="#titularidad">4. Pública y concertada</a>
   <a href="#etapas">5. De Infantil a ESO</a>
-  <a href="#barrios">6. Renta y barrios</a>
+  <a href="#barrios">6. Renta y 4 urbes</a>
   <a href="#castello">7. Foco Castelló</a>
-  <a href="#aulas">8. Aulas y Anexo I</a>
-  <a href="#buscador">9. Buscador</a>
+  <a href="#ideologia">8. Ideología y habla</a>
+  <a href="#aulas">9. Aulas y Anexo I</a>
+  <a href="#buscador">10. Buscador</a>
   <a href="#metodo">Metodología</a>
 </nav>
 <main>
-<p class="cabecera">Elaborado por <b>@poloi</b> · <a href="#autoria">usando Antigravity (Gemini)</a> · 7 de diciembre de 2026 · <a href="https://github.com/Poloigithub/consulta-llengua">datos y código</a></p>
+<p class="cabecera">Elaborado por <b>@poloi</b> (<a href="https://x.com/polo__i" target="_blank" rel="noopener">X / Twitter</a> · <a href="https://bsky.app/profile/poloi.eurosky.social" target="_blank" rel="noopener">Bluesky</a> · <a href="https://poloi.substack.com" target="_blank" rel="noopener">Substack</a>) · <a href="#autoria">usando Antigravity (Gemini)</a> · diciembre de 2026 · <a href="https://github.com/Poloigithub/consulta-llengua">datos y código</a></p>
 <h1>¿Qué lengua base eligieron las familias en la Comunitat Valenciana?</h1>
 <p>Este análisis examina todos los datos oficiales publicados por la <b>Conselleria d'Educació</b> sobre la consulta a las familias para elegir la lengua base escolar (Ley 1/2024 y Orden 2/2025): <b>338.843 votos válidos</b> desglosados en 3 provincias, 33 comarcas y 530 localidades, junto con los porcentajes de <b>14.489 cursos en 1.753 centros educativos</b> (de Infantil de 2 años a 3.º de ESO y 138 aularios rurales CRA). Las principales lecturas:</p>
 <ul class="claves">
@@ -49,6 +50,7 @@
   <li><b>La fractura más honda pasa por dentro de cada ciudad: +31,7 puntos entre pública y concertada.</b> Los cursos de la red pública promedian un <b>59,9 %</b> de valenciano frente al <b>30,3 %</b> en la privada-concertada. Comparando únicamente colegios públicos y concertados ubicados en el <b>mismo municipio</b>, la pública supera a la concertada en 108 de 118 localidades (+34,5 puntos en València, +34,3 en Elx y +43,5 en Castelló y Sagunt).</li>
   <li><b>La caída aparente en la ESO es una ilusión de composición.</b> El promedio bruto de los cursos baja del 55,3 % en 3 años al 44,5 % en la ESO, pero se debe a que en secundaria los mil colegios públicos se agrupan en 368 institutos mientras casi todos los concertados continúan: dentro de los mismos municipios con instituto, Primaria (<b>57,6 %</b>) y ESO (<b>57,4 %</b>) votan idéntico.</li>
   <li><b>Sorpresa en el interior rural castellanohablante.</b> En los aularios rurales (CRA) de predominio legal castellano, el valenciano alcanza una media del <b>43,0 %</b>, llega a ganar en toda la comarca de <b>La Serranía (52,0 %)</b> y supera el 70 % en pueblos como Bugarra, Alcublas, Aras de los Olmos, Casas Bajas o Sot de Ferrer.</li>
+  <li><b>Voto transversal respecto a Les Corts 2023 y simetría con el Censo de hablantes.</b> En <b>108 de los 191 municipios donde PP+Vox+Cs superaron el 50 % en 2023 (el 56,5 %) ganó el valenciano</b> en la consulta escolar (Onda 81,4 %, Algemesí 81,8 %, Albal 86,0 %, Benicarló 79,2 %, La Vila Joiosa 77,8 %, Alzira 75,2 %). Además, el voto autonómico al valenciano (<b>50,53 %</b>) calca la proporción censal de quienes saben hablarlo (<b>51,18 %</b>).</li>
 </ul>
 
 <div class="cifras">
@@ -70,11 +72,11 @@
 <section id="comarcas">
 <h2><span class="num">2.</span>Las 33 comarcas: del 95 % de valenciano en Els Ports y L'Alt Maestrat al 95 % de castellano en La Vega Baja</h2>
 <p class="entradilla">El valenciano es mayoritario en 20 de las 33 demarcaciones comarcales y el castellano en 13. En las comarcas de predominio histórico valenciano gana el valenciano salvo en tres grandes áreas urbanas: L'Alacantí, la ciudad de València y El Baix Vinalopó.</p>
-<p class="titulo-graf">Mapa territorial: elige comarcas o municipios, y compara el voto lingüístico con la renta (INE 2024)</p>
+<p class="titulo-graf">Mapa territorial: compara la consulta 2025 con Les Corts 2023, el Censo de hablantes y la renta (INE 2024)</p>
 <div class="botones" id="b-mapa-nivel" role="group" aria-label="Nivel del mapa"></div>
 <div class="botones" id="b-mapa-var" role="group" aria-label="Variable del mapa"></div>
 <div class="grafico" id="g-mapa-cv"></div>
-<p class="nota">Cartografía oficial del Institut Cartogràfic Valencià (ICV) y renta neta media por persona de 2024 (INE). En el mapa municipal, pulsa cualquier municipio para abrir el detalle de sus colegios abajo.</p>
+<p class="nota">Cartografía oficial del Institut Cartogràfic Valencià (ICV), Les Corts 2023, Censo BDT y renta/demografía INE 2024. En el mapa municipal, pulsa cualquier municipio para abrir el detalle de sus colegios abajo.</p>
 
 <div class="botones" id="b-comarcas" role="group" aria-label="Filtrar comarcas"></div>
 <div class="botones" id="b-orden-comarcas" role="group" aria-label="Ordenar comarcas"></div>
@@ -136,7 +138,7 @@
 </section>
 
 <section id="barrios">
-<h2><span class="num">6.</span>¿Influye el barrio? Renta, titularidad y mapa de València ciudad</h2>
+<h2><span class="num">6.</span>¿Influye el barrio? El «efecto tijera» de la renta en València y en las 4 grandes ciudades</h2>
 <p class="entradilla">Aunque exista libertad de elección de centro, el nivel socioeconómico del barrio donde se ubica el colegio sí marca la elección —pero en sentido contrario según sea público o concertado—.</p>
 
 <h3>En el conjunto de la Comunitat Valenciana</h3>
@@ -153,6 +155,13 @@
 <p class="titulo-graf">Voto al valenciano por cuartil de renta de la sección censal y red del centro (València ciudad)</p>
 <div class="grafico" id="g-vlc-renta"></div>
 <p class="nota">Resultado: en los barrios de mayor renta (Q4, &gt; 20.000 €/persona) la brecha entre escuela pública y concertada se duplica hasta los <b>43,0 puntos porcentuales</b> en la misma acera, frente a 20,4 puntos en los barrios de menor renta (Q1). Regresión OLS (n = 209, R² = 0,41): interacción pública × renta = +1,84 puntos por cada 1.000 € (<i>t</i> = +2,77).</p>
+
+<h3>No ocurre solo en València: se cumple en las 4 grandes ciudades (&gt; 10.000 votos)</h3>
+<p>Al geolocalizar los centros de toda la Comunitat Valenciana sobre las <b>3.510 secciones censales oficiales</b> y dividir cada gran urbe por su mediana local de renta neta (INE 2024), emerge una ley urbana sin excepciones: en <b>València</b>, <b>Castelló de la Plana</b>, <b>Elx</b> y <b>Alacant</b>, pasar de barrios bajo la mediana a barrios más acomodados amplía siempre la fractura lingüística entre pública y concertada (en Castelló de +39,1 a <b>+61,0 puntos</b>; en València de +26,9 a <b>+48,0 p.</b>; en Elx de +27,5 a <b>+38,0 p.</b>; y en Alacant de +5,4 a <b>+19,3 p.</b> al duplicarse el valenciano en los colegios públicos de mayor renta):</p>
+<div class="botones" id="b-tijera-4c" role="group" aria-label="Explorar efecto tijera en las 4 grandes ciudades"></div>
+<p class="titulo-graf" id="t-tijera-4c">Brecha pública − concertada según la renta de la sección censal en las 4 grandes urbes</p>
+<div class="grafico" id="g-tijera-4c"></div>
+<p class="nota">Cruce espacial exacto (UTM Zona 30N) de los centros de València (209), Alacant (98), Elx (72) y Castelló de la Plana (57) con su sección censal e INE ADRH 2024.</p>
 
 <h3>Mapa de València: comparación directa y vista por distritos y barrios</h3>
 <p>En lugar de superponer escalas de color, puedes alternar entre el <b>doble mapa lado a lado</b> (pública frente a concertada sobre el mismo plano urbano) o los mapas por <b>19 distritos</b> y <b>88 barrios</b>:</p>
@@ -222,8 +231,49 @@
 <div class="tabla-scroll" id="tabla-cs-centros"></div>
 </section>
 
+<section id="ideologia">
+<h2><span class="num">8.</span>Ideología (Les Corts 2023) y conocimiento del valenciano: el voto transversal</h2>
+<p class="entradilla">¿Votaron las familias igual que en las elecciones autonómicas de mayo de 2023 o según la lengua que realmente se habla en cada municipio? Cruzar la consulta con las 3.510 secciones electorales de Les Corts 2023 y con el Censo lingüístico revela ambas cosas a la vez: alineamiento ideológico parcial y un amplio bloque transversal a favor del valenciano.</p>
+
+<div class="cifras">
+  <div class="cifra"><b class="val">108 / 191</b><span>Municipios con derecha &gt; 50 % donde ganó el valenciano (56,5 %)</span></div>
+  <div class="cifra"><b>+0,60</b><span>Correlación con % Compromís (vs. −0,48 derecha y −0,04 PSPV)</span></div>
+  <div class="cifra"><b class="val">51,18 %</b><span>Sabe hablar valenciano en Censo BDT (vs. 50,53 % voto 2025)</span></div>
+  <div class="cifra"><b>+26,3 p.</b><span>Sobrecumplimiento en La Serranía (25,7 % habla → 52,0 % vota)</span></div>
+</div>
+
+<h3>Voto en Les Corts 2023 y competencia oral frente a elección escolar (459 municipios y 33 comarcas)</h3>
+<p>Cambia el eje horizontal para comprobar cómo se relacionan con la consulta escolar el voto a <b>PP + Vox + Cs</b> (<i>r</i> = −0,48), el voto a <b>Compromís</b> (<i>r</i> = +0,60, el predictor político más intenso, mientras el PSPV es neutro con <i>r</i> = −0,04) y el <b>% de vecinos que saben hablar valenciano</b> en el Censo (<i>r</i> = +0,83). El cuadrante sombreado en verde agrupa los <b>108 municipios</b> donde la derecha ganó por mayoría absoluta en 2023 y las familias eligieron mayoritariamente valenciano en 2025:</p>
+<div class="botones" id="b-ideo-nivel" role="group" aria-label="Nivel territorial de dispersión"></div>
+<div class="botones" id="b-ideo-eje" role="group" aria-label="Variable del eje horizontal"></div>
+<div class="grafico" id="g-ideo-dispersion"></div>
+<p class="nota">El área de cada círculo es proporcional a los votos emitidos en la consulta. En la vista municipal, pulsa cualquier círculo para abrir sus colegios en el explorador.</p>
+
+<div class="dos">
+  <div>
+    <p class="titulo-graf">Consulta según cuartil municipal de voto a PP+Vox+Cs (2023)</p>
+    <div class="grafico" id="g-ideo-cuartiles"></div>
+    <p class="nota">En el tercer cuartil (media de 51,1 % de voto a la derecha), 83 de los 114 municipios votan mayoría valenciana.</p>
+  </div>
+  <div>
+    <p class="titulo-graf">Mayores municipios con derecha &gt; 50 % (2023) y valenciano &gt; 50 % (2025)</p>
+    <div class="tabla-scroll" id="tabla-transversales"></div>
+  </div>
+</div>
+
+<h3>¿Se elige más o menos valenciano del que se sabe hablar? Censo BDT frente a INE ECEPOV 2021</h3>
+<p>En el conjunto de la Comunitat Valenciana, el porcentaje de población de 3 o más años que declara <b>saber hablar valenciano</b> en el Censo del Banc de Dades Territorial (<b>51,18 %</b>, con un 84,8 % que lo entiende) coincide casi al milímetro con el voto al valenciano en 2025 (<b>50,53 %</b>). Sin embargo, el mapa territorial muestra dos movimientos opuestos:</p>
+<ul>
+  <li><b>Apuesta educativa al alza en comarcas intermedias y del interior:</b> en 18 de las 33 comarcas se vota más valenciano como lengua base del que la población declara saber hablar activamente —encabezadas por <i>La Serranía</i> (+26,3 p.), <i>El Camp de Morvedre</i> (+19,8 p.), <i>El Rincón de Ademuz</i> (+19,2 p.), <i>La Marina Alta</i> (+18,2 p.), <i>La Marina Baixa</i> (+15,7 p.), <i>El Baix Maestrat</i> (+12,8 p.) y <i>L'Horta Sud</i> (+11,4 p.)—.</li>
+  <li><b>Retracción en grandes capitales frente a alta conversión en ciudades medias:</b> en las 15 ciudades de más de 50.000 habitantes, la encuesta <b>ECEPOV 2021 del INE</b> incluye también a quienes hablan valenciano «con dificultad» tras la escolarización (entre el 56 % y el 91 % sobre castellanohablantes). Ciudades medias como <b>Sagunt</b>, <b>Vila-real</b>, <b>Benidorm</b> o <b>Gandia</b> traducen casi toda su competencia oral activa (e incluso buena parte de la escolar) en voto vehicular, mientras que <b>València</b> (−12,3 p. respecto al Censo BDT y −40,4 p. respecto a ECEPOV) y <b>Alacant</b> (−15,7 p. y −43,0 p.) registran la mayor brecha.</li>
+</ul>
+<div class="botones" id="b-conoc-vista" role="group" aria-label="Vista de competencia lingüística"></div>
+<div class="grafico" id="g-conocimiento"></div>
+<p class="nota">Fuentes: GVA Banc de Dades Territorial (<code>C3D3293</code>, población de 3+ años que sabe hablar valenciano) e INE <code>ECEPOV 2021</code> (tabla 55778, personas que hablan valenciano bien o con dificultad sobre hablantes de castellano en municipios &gt; 50.000 hab.).</p>
+</section>
+
 <section id="aulas">
-<h2><span class="num">8.</span>Qué ocurre dentro de las aulas: Anexo I y escuela rural (CRA)</h2>
+<h2><span class="num">9.</span>Qué ocurre dentro de las aulas: Anexo I y escuela rural (CRA)</h2>
 <p class="entradilla">En los municipios de predominio lingüístico valenciano, los porcentajes de cada nivel se traducen en aulas concretas mediante la tabla del Anexo I de la Ley 1/2024. Casi la mitad de los cursos superan el 87,5 % a favor de una lengua, mientras un 29 % se sitúa en la franja de reparto entre el 25 % y el 75 %.</p>
 <div class="botones" id="b-polarizacion" role="group" aria-label="Red escolar"></div>
 <p class="titulo-graf">Distribución de los cursos según los tramos de umbral del Anexo I (%)</p>
@@ -255,7 +305,7 @@
 </section>
 
 <section id="buscador">
-<h2><span class="num">9.</span>Explorador interactivo de localidades y centros educativos</h2>
+<h2><span class="num">10.</span>Explorador interactivo de localidades y centros educativos</h2>
 <p class="entradilla">Pulsa sobre cualquiera de las 530 localidades para comparar en un gráfico todos sus colegios e institutos, o pulsa sobre cualquiera de los 1.753 centros para ver su desglose curso a curso de Infantil a ESO.</p>
 <div class="botones" id="b-ejemplos-rapidos" role="group" aria-label="Acceso rápido a localidades"></div>
 <div id="ficha-explorador"></div>
@@ -276,6 +326,7 @@
   <li><b>Conselleria d'Educació, Cultura, Universitats i Ocupació (Generalitat Valenciana)</b>, portal oficial de resultados de la consulta de la lengua base (<a href="https://portal.edu.gva.es/consulta/es/resultados/">portal.edu.gva.es/consulta/es/resultados/</a>), marzo–junio de 2025: 24 ficheros públicos verificados mediante sumas SHA-256.</li>
   <li><b>Resúmenes con recuento de votos</b>: <code>resum_provincies.pdf</code> (3 provincias), <code>resum_comarques.pdf</code> (33 demarcaciones) y <code>Resum_municipis_GVA.pdf</code> (531 entradas de localidad; 530 tras unificar la doble grafía administrativa de <i>Castelló de la Plana / Castellón de la Plana</i>). Las tres fuentes suman exactamente <b>171.226 votos a valenciano</b> y <b>167.617 a castellano</b> (338.843 votos, discrepancia cero).</li>
   <li><b>Tablas por centro y curso</b>: 9 libros Excel (<code>INF_*</code>, <code>PRI_*</code>, <code>ESO_*</code>) con 14.489 registros de 1.753 centros únicos y <code>CRA3.xlsx</code> con 1.009 registros de los 46 CRA desglosados en 138 aularios municipales.</li>
+  <li><b>Renta, demografía, voto autonómico y conocimiento del idioma</b>: INE Atlas de Distribución de Renta de los Hogares e indicadores demográficos 2024 (por municipio y sección censal), Registro y cartografía de secciones censales y resultados electorales de <b>Les Corts Valencianes 2023</b> (<code>dadesobertes.gva.es</code>, 3.510 secciones), Censo de conocimiento del valenciano del <b>Banc de Dades Territorial</b> (IVE/GVA, <code>C3D3293</code>) e INE <b>ECEPOV 2021</b> (tabla <code>55778</code> para ciudades de más de 50.000 habitantes).</li>
 </ul>
 <h3>Definiciones y criterios</h3>
 <ul>
@@ -293,13 +344,19 @@
 <p>Todo el proceso es 100 % reproducible: el <a href="https://github.com/Poloigithub/consulta-llengua">repositorio de GitHub</a> incluye los scripts de descarga y extracción, las tablas limpias en CSV y Markdown, la validación cruzada y el registro completo de decisiones.</p>
 <h3 id="autoria">Autoría</h3>
 <p>Análisis dirigido por <b>@poloi</b>. El pipeline de extracción y limpieza, los análisis estadísticos, los gráficos y esta publicación web se han desarrollado con Antigravity (Gemini) siguiendo sus indicaciones, con todas las decisiones metodológicas documentadas en el <a href="https://github.com/Poloigithub/consulta-llengua/blob/main/docs/decisiones.md">registro de decisiones</a>.</p>
+<div class="redes-autor" aria-label="Perfiles y publicaciones de @poloi">
+  <a href="https://x.com/polo__i" target="_blank" rel="noopener">X / Twitter (@polo__i)</a>
+  <a href="https://bsky.app/profile/poloi.eurosky.social" target="_blank" rel="noopener">Bluesky (poloi.eurosky.social)</a>
+  <a href="https://poloi.substack.com" target="_blank" rel="noopener">Substack (poloi.substack.com)</a>
+  <a href="https://github.com/Poloigithub/consulta-llengua" target="_blank" rel="noopener">Repositorio en GitHub</a>
+</div>
 </section>
 <footer>
-<p>Fuente de los datos: Conselleria d'Educació, Cultura, Universitats i Ocupació, Generalitat Valenciana, «Resultados de la elección de la lengua base» (Ley 1/2024, de 27 de junio, y Orden 2/2025, de 7 de febrero).</p>
+<p>Fuentes: Conselleria d'Educació (GVA), Portal de Datos Abiertos de la Generalitat Valenciana (Les Corts 2023 y Registro de Centros), Institut Valencià d'Estadística (BDT), Institut Cartogràfic Valencià (ICV) e Instituto Nacional de Estadística (ADRH 2024 y ECEPOV 2021).</p>
 </footer>
 </main>
-<script src="datos.js?v=20261207"></script>
-<script src="graficos.js?v=20261207"></script>
-<script src="app.js?v=20261207"></script>
+<script src="datos.js?v=20261208b"></script>
+<script src="graficos.js?v=20261208b"></script>
+<script src="app.js?v=20261208b"></script>
 </body>
 </html>

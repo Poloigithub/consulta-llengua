@@ -1,6 +1,9 @@
 """Paso 03: Gráficos estáticos PNG en output/graficos/ para el informe en Markdown."""
 from __future__ import annotations
 
+import os
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/mplconfig_consulta_llengua")
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -166,7 +169,57 @@ def main() -> None:
     fig.savefig(GRAFICOS / "07_renta_valencia_barrios.png", facecolor=FONDO)
     plt.close(fig)
 
-    print("Generados 7 gráficos estáticos PNG en output/graficos/.")
+    # 8. Efecto tijera en las 4 grandes ciudades (brecha pública - concertada según renta de la sección censal)
+    t_4c = pd.read_csv(TABLAS / "17_efecto_tijera_cuatro_grandes_ciudades.csv")
+    fig, ax = plt.subplots(figsize=(8.4, 4.0), dpi=150, facecolor=FONDO)
+    limpiar_ejes(ax)
+    ord_4c = t_4c.iloc[::-1].reset_index(drop=True)
+    y = np.arange(len(ord_4c))
+    h = 0.34
+    ax.barh(y - h / 2, ord_4c["brecha_renta_baja_pp"], height=h, color=TEXTO2, alpha=0.65, label="Secciones bajo la mediana de renta")
+    ax.barh(y + h / 2, ord_4c["brecha_renta_alta_pp"], height=h, color=AZUL, label="Secciones sobre la mediana de renta")
+    ax.set_yticks(y, ord_4c["ciudad"], fontsize=9.5)
+    ax.set_xlim(0, 72)
+    for i, r in ord_4c.iterrows():
+        ax.text(r["brecha_renta_baja_pp"] + 1.0, i - h / 2, f"+{r['brecha_renta_baja_pp']:.1f} p.".replace(".", ","), va="center", fontsize=8.8, color=TEXTO)
+        ax.text(r["brecha_renta_alta_pp"] + 1.0, i + h / 2, f"+{r['brecha_renta_alta_pp']:.1f} p.".replace(".", ","), va="center", fontsize=8.8, color=TEXTO, weight="bold")
+    ax.set_title("Efecto tijera en las 4 grandes urbes: brecha pública − concertada según renta del barrio", loc="left", color=TEXTO, weight="bold", fontsize=11.0, pad=10)
+    ax.legend(frameon=False, loc="lower right", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(GRAFICOS / "08_tijera_4ciudades.png", facecolor=FONDO)
+    plt.close(fig)
+
+    # 9. Voto a PP+Vox+Cs (Corts 2023) frente a voto al valenciano (2025) en 459 municipios
+    mun_el = pd.read_csv(DATA_PROC / "municipios_renta_2024.csv").dropna(subset=["pct_derecha_23", "pct_valenciano"]).copy()
+    fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=150, facecolor=FONDO)
+    ax.set_facecolor(FONDO)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.grid(True, color=LINEA, lw=0.7)
+    ax.axvspan(50, 100, ymin=0.5, ymax=1.0, color=VERDE, alpha=0.08)
+    ax.axhline(50, color=TEXTO2, lw=1, ls="--", alpha=0.7)
+    ax.axvline(50, color=TEXTO2, lw=1, ls="--", alpha=0.7)
+    es_trans = (mun_el["pct_derecha_23"] > 50) & (mun_el["pct_valenciano"] > 50)
+    cols_sc = np.where(es_trans, VERDE, np.where(mun_el["pct_valenciano"] >= 50, AZUL, NARANJA))
+    sizes = np.clip(np.sqrt(mun_el["votos_totales"]) * 1.4, 14, 240)
+    ax.scatter(mun_el["pct_derecha_23"], mun_el["pct_valenciano"], s=sizes, c=cols_sc, alpha=0.72, edgecolors="white", linewidths=0.5)
+    for nom_dest in ("València", "Alicante/Alacant", "Elche/Elx", "Castelló de la Plana", "Onda", "Alzira", "Algemesí", "Benicarló", "Vila-real", "Gandia", "Orihuela"):
+        f_m = mun_el[mun_el["nom_ine"] == nom_dest]
+        if len(f_m):
+            rm = f_m.iloc[0]
+            etq_c = nom_dest.split("/")[0].replace("Castelló de la Plana", "Castelló")
+            ax.annotate(etq_c, (rm["pct_derecha_23"], rm["pct_valenciano"]), xytext=(4, 3), textcoords="offset points", fontsize=8, color=TEXTO, weight="bold")
+    ax.set_xlim(15, 88)
+    ax.set_ylim(-3, 104)
+    ax.set_xlabel("% Voto a PP + Vox + Cs en Les Corts Valencianes (mayo 2023)", fontsize=9.5, color=TEXTO2)
+    ax.set_ylabel("% Voto a lengua base valenciano (2025)", fontsize=9.5, color=TEXTO2)
+    ax.text(86.5, 97, "Cuadrante transversal\nDerecha > 50 % y Valenciano > 50 %\n(110 de 195 municipios)", ha="right", va="top", fontsize=8.4, color=VERDE, weight="bold")
+    ax.set_title("Voto autonómico 2023 frente a elección de lengua base 2025 (459 municipios)", loc="left", color=TEXTO, weight="bold", fontsize=11.5, pad=10)
+    fig.tight_layout()
+    fig.savefig(GRAFICOS / "09_corts2023_transversal.png", facecolor=FONDO)
+    plt.close(fig)
+
+    print("Generados 9 gráficos estáticos PNG en output/graficos/.")
 
 
 if __name__ == "__main__":
