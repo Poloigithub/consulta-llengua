@@ -674,9 +674,11 @@
     const xKey = o.xKey || "der";
     const yKey = o.yKey || "v";
     const validos = puntos.filter((d) => d[xKey] != null && d[yKey] != null);
-    const alto = o.alto || 395;
-    const m = { t: 18, r: 22, b: 42, l: 46 };
+    const alto = o.alto || 405;
+    const m = { t: 26, r: 22, b: 42, l: 46 };
     const { svg, ancho } = lienzo(cont, alto, o.etiqueta);
+
+    texto(svg, 4, 13, o.etiquetaY || "↑ % Voto a lengua base valenciano (2025)", { class: "eje nota" });
 
     const xmin = o.xmin ?? 0;
     const xmax = o.xmax ?? 100;

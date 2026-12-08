@@ -886,8 +886,8 @@
   crearBotones(
     "b-conoc-vista",
     [
-      ["ciudades15", "15 ciudades > 50.000 hab. (Censo BDT + INE ECEPOV 2021)"],
-      ["comarcas", "Comarcas con mayor sobrecumplimiento o brecha (Censo BDT)"],
+      ["ciudades15", "15 ciudades > 50.000 hab. (Censo + INE ECEPOV 2021)"],
+      ["comarcas", "Comarcas donde más difieren voto y habla (Censo)"],
     ],
     estadoConocVista,
     (k) => {
@@ -1110,6 +1110,27 @@
   renderTablaCastelloCentros();
   renderTablaTransversales();
   renderBuscador();
+
+  // Resaltar sección activa en la barra superior fija al hacer scroll
+  const enlacesIndice = Array.from(document.querySelectorAll("nav.indice a[href^='#']"));
+  if ("IntersectionObserver" in window && enlacesIndice.length) {
+    const mapaEnlaces = {};
+    enlacesIndice.forEach((a) => { mapaEnlaces[a.getAttribute("href").slice(1)] = a; });
+    const obs = new IntersectionObserver(
+      (entradas) => {
+        entradas.forEach((e) => {
+          if (e.isIntersecting && mapaEnlaces[e.target.id]) {
+            enlacesIndice.forEach((x) => x.classList.remove("activa"));
+            mapaEnlaces[e.target.id].classList.add("activa");
+          }
+        });
+      },
+      { rootMargin: "-20% 0px -68% 0px" }
+    );
+    Object.keys(mapaEnlaces).forEach((idSec) => {
+      if ($(idSec)) obs.observe($(idSec));
+    });
+  }
 
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", dibujarTodo);
   let anchoPrevio = window.innerWidth, temporizador;
