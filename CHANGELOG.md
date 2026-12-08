@@ -2,6 +2,13 @@
 
 [← README](README.md)
 
+## 2026-12-08
+
+### Cruce socioeconómico (INE ADRH 2024) y mapas interactivos SVG
+- `src/01b_socioeconomico.py`: cruce espacial exacto de los centros docentes (coordenadas GVA) con las delimitaciones municipales (ICV), los 88 barrios, 19 distritos y 587 secciones censales de València ciudad, y el Atlas de Distribución de Renta de los Hogares 2024 del INE.
+- Nuevas tablas analíticas (`10_renta_municipal_cv`, `11_valencia_distritos_renta`, `12_valencia_cuartiles_barrio_ols`) y gráfico `07_renta_valencia_barrios.png`: identificación del «efecto tijera» en València ciudad (la concertada cae del 25 % al 11,8 % al subir la renta del barrio, mientras la pública sube del 45 % al 64 %, ampliando la brecha de 20,4 a 43,0 puntos).
+- Mapas interactivos en SVG puro en `web/graficos.js`: mapa coroplético de la Comunitat Valenciana (33 comarcas y 542 municipios, alternando voto y renta 2024) y mapa de los distritos y 209 centros de València ciudad con clic directo a la ficha curso a curso.
+
 ## 2026-12-07
 
 ### Web: activación de GitHub Actions en Pages y fichas interactivas curso a curso

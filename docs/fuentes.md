@@ -50,3 +50,11 @@ A diferencia de las tablas por centro y curso —que solo informan del porcentaj
 ### 4. Tabla normativa de asignación de unidades
 
 - `data/raw/resumenes_y_normativa/anexoI_ley1_2024_cast.pdf`: **Anexo I de la Ley 1/2024**, que establece cuántas unidades escolares se configuran en la lengua más votada (`L-A`) y en la menos votada (`L-B`) en función del número total de líneas del nivel (de 1 a 10 unidades) y de los porcentajes obtenidos en la consulta.
+
+### 5. Datos geográficos y socioeconómicos (cruce por municipio, barrio y sección censal)
+
+En `data/raw/socioeconomico/` se conservan los ficheros oficiales para el cruce espacial y de renta:
+- `centros_docentes_gva.csv`: Registro oficial de Centros Docentes de la Generalitat Valenciana (portal `dadesobertes.gva.es`), con coordenadas (`longitud`, `latitud`), código postal y régimen de titularidad para el 99,5 % de los centros de la consulta.
+- `ine_adrh_2024_cv.csv`: Extracto del **Atlas de Distribución de Renta de los Hogares (ADRH, año 2024)** del Instituto Nacional de Estadística (tablas `30833` Alicante, `30962` Castellón y `31250` València), con renta neta media por persona y por hogar a nivel municipal, de distrito y de sección censal.
+- `comarcas_cv_simplificado.json` y `municipios_cv_simplificado.json`: Delimitaciones territoriales oficiales del Institut Cartogràfic Valencià (WFS `terramapas.icv.gva.es/0105_Delimitaciones`, 33 comarcas y 542 municipios).
+- `valencia_barrios.geojson`, `valencia_secciones.geojson` y `valencia_distritos_simplificado.json`: Capas oficiales del Geoportal del Ayuntamiento de València (88 barrios, 587 secciones censales y 19 distritos).

@@ -147,7 +147,26 @@ def main() -> None:
     fig.savefig(GRAFICOS / "06_polarizacion_aulas.png", facecolor=FONDO)
     plt.close(fig)
 
-    print("Generados 6 gráficos estáticos PNG en output/graficos/.")
+    # 7. Efecto tijera renta del barrio × titularidad en València ciudad
+    t_vq = pd.read_csv(TABLAS / "12_valencia_cuartiles_barrio_ols.csv")
+    fig, ax = plt.subplots(figsize=(8.2, 4.0), dpi=150, facecolor=FONDO)
+    limpiar_ejes(ax)
+    y = np.arange(len(t_vq))
+    h = 0.34
+    ax.barh(y + h / 2, t_vq["pct_val_publico"], height=h, color=AZUL, label="Red pública")
+    ax.barh(y - h / 2, t_vq["pct_val_priv_conc"], height=h, color=NARANJA, label="Privada / concertada")
+    ax.set_yticks(y, [f"{r['cuartil_renta_secc']}\n(~{int(r['renta_media_persona']):,} €/pers.)".replace(",", ".") for _, r in t_vq.iterrows()], fontsize=9)
+    ax.set_xlim(0, 80)
+    for i, r in t_vq.iterrows():
+        ax.text(r["pct_val_publico"] + 1.0, i + h / 2, f"{r['pct_val_publico']:.1f} %".replace(".", ","), va="center", fontsize=8.8, color=TEXTO)
+        ax.text(r["pct_val_priv_conc"] + 1.0, i - h / 2, f"{r['pct_val_priv_conc']:.1f} %".replace(".", ","), va="center", fontsize=8.8, color=TEXTO)
+    ax.set_title("València ciudad: % valenciano según renta de la sección censal y red del centro", loc="left", color=TEXTO, weight="bold", fontsize=11.2, pad=10)
+    ax.legend(frameon=False, loc="lower right", fontsize=9.5)
+    fig.tight_layout()
+    fig.savefig(GRAFICOS / "07_renta_valencia_barrios.png", facecolor=FONDO)
+    plt.close(fig)
+
+    print("Generados 7 gráficos estáticos PNG en output/graficos/.")
 
 
 if __name__ == "__main__":

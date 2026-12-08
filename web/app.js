@@ -10,6 +10,11 @@
 
   let estadoComarcas = "Todas";
   let estadoOrdenComarcas = "val";
+  let estadoMapaNivel = "comarcas";
+  let estadoMapaVar = "voto";
+  let estadoVlcZoom = "centro";
+  let estadoVlcFondo = "renta";
+  let estadoVlcRed = "todos";
   let estadoGrupoMixtas = "grandes";
   let estadoPolarizacion = "total";
   let estadoLineas = 3;
@@ -51,6 +56,35 @@
         alCambiar(clave);
       });
       cont.appendChild(b);
+    });
+  }
+
+  function dibujarMapaCV() {
+    const items = estadoMapaNivel === "municipios" ? D.mapa_municipios : D.mapa_comarcas;
+    const varMapa = estadoMapaNivel === "comarcas" && estadoMapaVar === "renta" ? "voto" : estadoMapaVar;
+    const contVar = $("b-mapa-var");
+    if (contVar) contVar.style.display = estadoMapaNivel === "municipios" ? "flex" : "none";
+    G.mapaCV($("g-mapa-cv"), items, {
+      variable: varMapa,
+      etiqueta: "Mapa coroplético de resultados de la consulta lingüística",
+      alClic:
+        estadoMapaNivel === "municipios"
+          ? (d) => {
+              const nom = d.l.toUpperCase();
+              const match = D.localidades.find((x) => norm(x[1]) === norm(nom));
+              if (match) abrirLocalidad(match[1], true);
+            }
+          : null,
+    });
+  }
+
+  function dibujarMapaVlc() {
+    G.mapaValencia($("g-mapa-vlc"), D.mapa_vlc_distritos, D.mapa_vlc_centros, {
+      zoomCentro: estadoVlcZoom === "centro",
+      fondo: estadoVlcFondo,
+      red: estadoVlcRed,
+      etiqueta: "Mapa de distritos, renta y centros educativos de València ciudad",
+      alClicCentro: (cod) => abrirCentro(cod, true),
     });
   }
 
@@ -394,6 +428,7 @@
       sep: 11,
       etiqueta: "Resultados en votos por provincia y total autonómico",
     });
+    dibujarMapaCV();
     dibujarComarcas();
     G.apiladas($("g-tamano"), D.tamano, {
       izq: 220,
@@ -442,6 +477,19 @@
       paso: 20,
       etiqueta: "Porcentaje de cursos pertenecientes a centros privados-concertados en cada etapa",
     });
+    G.apiladas($("g-cv-renta"), D.cv_renta_cuartiles, {
+      izq: 225,
+      altoBarra: 20,
+      sep: 8,
+      etiqueta: "Voto por cuartil de renta neta municipal (INE 2024)",
+    });
+    G.grupos($("g-vlc-renta"), D.vlc_cuartiles_renta, {
+      izq: 215,
+      max: 80,
+      colores: [0, 1],
+      etiqueta: "Voto al valenciano por cuartil de renta de sección censal y red en València ciudad",
+    });
+    dibujarMapaVlc();
     dibujarPolarizacion();
     G.barras($("g-pueblos-c"), D.pueblos_interior_c, {
       izq: 235,
@@ -452,6 +500,77 @@
     });
     dibujarFicha();
   }
+
+  crearBotones(
+    "b-mapa-nivel",
+    [
+      ["comarcas", "33 comarcas"],
+      ["municipios", "542 municipios"],
+    ],
+    estadoMapaNivel,
+    (k) => {
+      estadoMapaNivel = k;
+      dibujarMapaCV();
+    },
+    "Mapa:"
+  );
+
+  crearBotones(
+    "b-mapa-var",
+    [
+      ["voto", "% Voto valenciano / castellano"],
+      ["renta", "Renta neta media 2024 (INE)"],
+    ],
+    estadoMapaVar,
+    (k) => {
+      estadoMapaVar = k;
+      dibujarMapaCV();
+    },
+    "Color:"
+  );
+
+  crearBotones(
+    "b-vlc-zoom",
+    [
+      ["centro", "Casco urbano (18 distritos)"],
+      ["todo", "Todo el término (incl. Albufera)"],
+    ],
+    estadoVlcZoom,
+    (k) => {
+      estadoVlcZoom = k;
+      dibujarMapaVlc();
+    },
+    "Encuadre:"
+  );
+
+  crearBotones(
+    "b-vlc-fondo",
+    [
+      ["renta", "Renta media 2024 (INE)"],
+      ["voto", "% Voto al valenciano"],
+    ],
+    estadoVlcFondo,
+    (k) => {
+      estadoVlcFondo = k;
+      dibujarMapaVlc();
+    },
+    "Fondo distritos:"
+  );
+
+  crearBotones(
+    "b-vlc-red",
+    [
+      ["todos", "Todos (209 centros)"],
+      ["pub", "Solo pública (124)"],
+      ["priv", "Solo privada/concertada (85)"],
+    ],
+    estadoVlcRed,
+    (k) => {
+      estadoVlcRed = k;
+      dibujarMapaVlc();
+    },
+    "Centros:"
+  );
 
   crearBotones(
     "b-comarcas",

@@ -246,5 +246,183 @@
     leyenda(cont, series.map((s) => s.nombre), cols);
   }
 
-  window.G = { apiladas, barras, grupos, lineas, fmt, fmtN };
+  /* ---------- Mapas coropléticos SVG (Comunitat Valenciana y València ciudad) ---------- */
+  function colorVoto(v) {
+    if (v == null) return css("--fondo-2");
+    // Escala divergente suave: naranja (#eb6834) en 0 % -> neutro (#e9e6de) en 50 % -> azul (#2a78d6) en 100 %
+    const t = Math.max(0, Math.min(1, v / 100));
+    const lerp = (a, b, f) => Math.round(a + (b - a) * f);
+    let r, g, b;
+    if (t < 0.5) {
+      const f = t / 0.5;
+      r = lerp(235, 232, f); g = lerp(104, 229, f); b = lerp(52, 222, f);
+    } else {
+      const f = (t - 0.5) / 0.5;
+      r = lerp(232, 42, f); g = lerp(229, 120, f); b = lerp(222, 214, f);
+    }
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function colorRenta(ren, rMin, rMax) {
+    if (ren == null) return css("--fondo-2");
+    const f = Math.max(0, Math.min(1, (ren - rMin) / (rMax - rMin || 1)));
+    const lerp = (a, b, t) => Math.round(a + (b - a) * t);
+    const r = lerp(237, 17, f), g = lerp(244, 118, f), b = lerp(236, 92, f);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function proyectar(items, ancho, alto, pad) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    items.forEach((it) =>
+      it.r.forEach((ring) =>
+        ring.forEach(([lon, lat]) => {
+          if (lon < minX) minX = lon;
+          if (lon > maxX) maxX = lon;
+          if (lat < minY) minY = lat;
+          if (lat > maxY) maxY = lat;
+        })
+      )
+    );
+    const cosLat = Math.cos((((minY + maxY) / 2) * Math.PI) / 180);
+    const wGeo = (maxX - minX) * cosLat;
+    const hGeo = maxY - minY;
+    const esc = Math.min((ancho - 2 * pad) / wGeo, (alto - 2 * pad) / hGeo);
+    const ox = (ancho - wGeo * esc) / 2;
+    const oy = (alto - hGeo * esc) / 2;
+    const P = (lon, lat) => [
+      ox + (lon - minX) * cosLat * esc,
+      alto - oy - (lat - minY) * esc,
+    ];
+    return { P, minY, maxY };
+  }
+
+  function ringsToPath(rings, P) {
+    return rings
+      .map((ring) =>
+        ring
+          .map(([lon, lat], i) => {
+            const [x, y] = P(lon, lat);
+            return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+          })
+          .join("") + "Z"
+      )
+      .join(" ");
+  }
+
+  function mapaCV(cont, items, o = {}) {
+    if (!cont || !items || !items.length) return;
+    const ancho0 = medir(cont);
+    const ancho = Math.min(ancho0, 740);
+    const alto = Math.round(ancho * 0.92);
+    const { svg } = lienzo(cont, alto, o.etiqueta, ancho);
+    const { P } = proyectar(items, ancho, alto, 14);
+    const modoRenta = o.variable === "renta";
+    const rMin = o.rMin ?? 10500, rMax = o.rMax ?? 19000;
+
+    items.forEach((d) => {
+      const fill = modoRenta ? colorRenta(d.ren, rMin, rMax) : colorVoto(d.v);
+      const p = el(
+        "path",
+        {
+          d: ringsToPath(d.r, P),
+          fill,
+          stroke: css("--fondo"),
+          "stroke-width": items.length > 100 ? 0.45 : 1.1,
+          class: "poligono-mapa" + (o.alClic ? " clicable" : ""),
+        },
+        svg
+      );
+      const votoTxt =
+        d.v != null
+          ? `<br>Valenciano: <b>${fmt(d.v, 1)} %</b> · Castellano: <b>${fmt(100 - d.v, 1)} %</b> (${fmtN(d.n)} votos)`
+          : "<br>Sin votos propios en el resumen municipal";
+      const renTxt = d.ren != null ? `<br>Renta neta media 2024: <b>${fmtN(d.ren)} €/persona</b>` : "";
+      bindTip(p, `<b>${d.l}</b> (${d.prov})${votoTxt}${renTxt}`);
+      if (o.alClic && d.v != null) {
+        p.addEventListener("click", () => o.alClic(d));
+      }
+    });
+
+    // Leyenda compacta de escala continua
+    const ley = document.createElement("div");
+    ley.className = "leyenda-escala";
+    if (modoRenta) {
+      ley.innerHTML =
+        `<span>Menor renta (~11.000 €)</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,rgb(237,244,236),rgb(17,118,92))"></i>` +
+        `<span>Mayor renta (~19.000 €+)</span>`;
+    } else {
+      ley.innerHTML =
+        `<span>100 % Castellano</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,#eb6834,#e8e5de 50%,#2a78d6)"></i>` +
+        `<span>100 % Valenciano</span>`;
+    }
+    cont.prepend(ley);
+  }
+
+  function mapaValencia(cont, distritos, centros, o = {}) {
+    if (!cont || !distritos || !distritos.length) return;
+    const ancho = Math.min(medir(cont), 740);
+    const alto = Math.round(ancho * 0.72);
+    const { svg } = lienzo(cont, alto, o.etiqueta, ancho);
+    // Proyectar sobre el casco urbano continuo (excluir extremos rurales de El Saler si comprimen demasiado, o incluir todos con zoom)
+    const filtroCentro = o.zoomCentro
+      ? distritos.filter((d) => !["19"].includes(d.c)) // Excluir Pobles del Sud (Albufera) para ver bien los 18 distritos urbanos
+      : distritos;
+    const { P } = proyectar(filtroCentro, ancho, alto, 14);
+    const modoRenta = o.fondo === "renta";
+
+    filtroCentro.forEach((d) => {
+      const fill = modoRenta ? colorRenta(d.ren, 12000, 26000) : colorVoto(d.v);
+      const p = el(
+        "path",
+        {
+          d: ringsToPath(d.r, P),
+          fill,
+          "fill-opacity": 0.42,
+          stroke: css("--texto-2"),
+          "stroke-width": 1.0,
+          class: "poligono-mapa",
+        },
+        svg
+      );
+      const renTxt = d.ren != null ? `<br>Renta media centros: <b>${fmtN(d.ren)} €/pers.</b>` : "";
+      const valTxt = d.v != null ? `<br>Media centros: <b>${fmt(d.v, 1)} % val.</b> (${d.n} centros)` : "";
+      bindTip(p, `<b>Distrito: ${d.l}</b>${renTxt}${valTxt}`);
+    });
+
+    // Dibujar centros (pública = círculo, concertada = rombo)
+    centros.forEach((c) => {
+      if (o.red === "pub" && !c.pub) return;
+      if (o.red === "priv" && c.pub) return;
+      if (o.zoomCentro && c.lat < 39.42) return; // fuera de encuadre Albufera
+      const [x, y] = P(c.lon, c.lat);
+      if (x < 0 || x > ancho || y < 0 || y > alto) return;
+      const fill = colorVoto(c.v);
+      let nodo;
+      if (c.pub) {
+        nodo = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 5.2, fill, stroke: "#111", "stroke-width": 1.1, class: "punto-mapa" }, svg);
+      } else {
+        const s = 5.2;
+        const pts = `${x},${y - s} ${x + s},${y} ${x},${y + s} ${x - s},${y}`;
+        nodo = el("polygon", { points: pts, fill, stroke: "#111", "stroke-width": 1.1, class: "punto-mapa" }, svg);
+      }
+      const renC = c.ren != null ? `<br>Renta sección censal 2024: <b>${fmtN(c.ren)} €/pers.</b>` : "";
+      bindTip(
+        nodo,
+        `<b>${c.l}</b> (${c.pub ? "Público" : "Priv./Conc."})<br>${c.bar} · ${c.dis}<br>Valenciano: <b>${fmt(c.v, 1)} %</b>${renC}<br><i>Pulsa para ver curso a curso</i>`
+      );
+      if (o.alClicCentro) nodo.addEventListener("click", () => o.alClicCentro(c.c));
+    });
+
+    const ley = document.createElement("div");
+    ley.className = "leyenda";
+    ley.innerHTML =
+      `<span><b>●</b> Centro público</span>` +
+      `<span><b>◆</b> Privado / concertado</span>` +
+      `<span>Color del punto: naranja (castellano) → azul (valenciano)</span>`;
+    cont.prepend(ley);
+  }
+
+  window.G = { apiladas, barras, grupos, lineas, mapaCV, mapaValencia, fmt, fmtN };
 })();

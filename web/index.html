@@ -28,12 +28,13 @@
 <body>
 <nav class="indice" aria-label="Secciones">
   <a href="#resultado">1. Resultado</a>
-  <a href="#comarcas">2. Comarcas</a>
+  <a href="#comarcas">2. Mapa y comarcas</a>
   <a href="#urbano">3. Campo y ciudad</a>
   <a href="#titularidad">4. Pública y concertada</a>
   <a href="#etapas">5. De Infantil a ESO</a>
-  <a href="#aulas">6. Aulas y Anexo I</a>
-  <a href="#buscador">7. Buscador</a>
+  <a href="#barrios">6. Renta y barrios</a>
+  <a href="#aulas">7. Aulas y Anexo I</a>
+  <a href="#buscador">8. Buscador</a>
   <a href="#metodo">Metodología</a>
 </nav>
 <main>
@@ -68,6 +69,12 @@
 <section id="comarcas">
 <h2><span class="num">2.</span>Las 33 comarcas: del 95 % de valenciano en Els Ports y L'Alt Maestrat al 95 % de castellano en La Vega Baja</h2>
 <p class="entradilla">El valenciano es mayoritario en 20 de las 33 demarcaciones comarcales y el castellano en 13. En las comarcas de predominio histórico valenciano gana el valenciano salvo en tres grandes áreas urbanas: L'Alacantí, la ciudad de València y El Baix Vinalopó.</p>
+<p class="titulo-graf">Mapa territorial: elige comarcas o municipios, y compara el voto lingüístico con la renta (INE 2024)</p>
+<div class="botones" id="b-mapa-nivel" role="group" aria-label="Nivel del mapa"></div>
+<div class="botones" id="b-mapa-var" role="group" aria-label="Variable del mapa"></div>
+<div class="grafico" id="g-mapa-cv"></div>
+<p class="nota">Cartografía oficial del Institut Cartogràfic Valencià (ICV) y renta neta media por persona de 2024 (INE). En el mapa municipal, pulsa cualquier municipio para abrir el detalle de sus colegios abajo.</p>
+
 <div class="botones" id="b-comarcas" role="group" aria-label="Filtrar comarcas"></div>
 <div class="botones" id="b-orden-comarcas" role="group" aria-label="Ordenar comarcas"></div>
 <p class="titulo-graf">Voto a valenciano y castellano en cada comarca (% de votos válidos)</p>
@@ -127,8 +134,35 @@
 <p class="nota">Cuando se controla ese cambio de composición comparando la red pública dentro de los mismos municipios que tienen instituto (línea verde discontinua del gráfico superior), Primaria (57,58 %) y ESO (57,44 %) difieren en apenas una décima.</p>
 </section>
 
+<section id="barrios">
+<h2><span class="num">6.</span>¿Influye el barrio? Renta, titularidad y mapa de València ciudad</h2>
+<p class="entradilla">Aunque exista libertad de elección de centro, el nivel socioeconómico del barrio donde se ubica el colegio sí marca la elección —pero en sentido contrario según sea público o concertado—.</p>
+
+<h3>En el conjunto de la Comunitat Valenciana</h3>
+<p>Al cruzar los municipios de la consulta con la <b>renta neta media por persona (INE, 2024)</b>, el cuartil de menor renta (~12.300 €/persona, muy influido por el peso demográfico del sur de Alicante) registra un <b>37,7 %</b> de voto al valenciano, frente al <b>64,0 %</b> en el segundo cuartil y el <b>55,2 %</b> en el tercero.</p>
+<div class="grafico" id="g-cv-renta"></div>
+<p class="nota">455 municipios con dato completo de renta 2024 del INE y votos válidos en la consulta.</p>
+
+<h3>El «efecto tijera» dentro de València ciudad (209 centros × 587 secciones censales)</h3>
+<p>Para aislar el efecto del barrio sin mezclarlo con diferencias entre comarcas, geolocalizamos los <b>209 centros de la ciudad de València</b> en su sección censal exacta y los cruzamos con su renta neta media en 2024. Si se miran todos los colegios juntos, la correlación parece nula (<i>r</i> = −0,03), porque las dos redes tiran en direcciones opuestas:</p>
+<ul>
+  <li><b>En los centros privados-concertados (<i>r</i> = −0,34):</b> cuanto mayor es la renta del barrio, menor es el voto al valenciano. Pasan de un <b>24,6 %–25,0 %</b> en las secciones de renta baja y media-baja a solo el <b>11,8 %</b> en el cuartil más rico (y apenas un <b>3,4 %</b> en el distrito de <i>El Pla del Real</i>).</li>
+  <li><b>En los centros públicos (<i>r</i> = +0,14):</b> ocurre lo inverso. En las secciones de menor renta promedian un <b>45,0 %</b> de valenciano y suben hasta el <b>58,4 %–64,2 %</b> en barrios de renta media y media-alta (<i>Benimaclet</i> 75,2 %, <i>Extramurs</i> 75,7 %, <i>Ciutat Vella</i> 86,7 %).</li>
+</ul>
+<p class="titulo-graf">Voto al valenciano por cuartil de renta de la sección censal y red del centro (València ciudad)</p>
+<div class="grafico" id="g-vlc-renta"></div>
+<p class="nota">Resultado: en los barrios de mayor renta (Q4, &gt; 20.000 €/persona) la brecha entre escuela pública y concertada se duplica hasta los <b>43,0 puntos porcentuales</b> en la misma acera, frente a 20,4 puntos en los barrios de menor renta (Q1). Regresión OLS (n = 209, R² = 0,41): interacción pública × renta = +1,84 puntos por cada 1.000 € (<i>t</i> = +2,77).</p>
+
+<h3>Mapa de distritos y centros educativos de València</h3>
+<div class="botones" id="b-vlc-zoom" role="group" aria-label="Encuadre del mapa de València"></div>
+<div class="botones" id="b-vlc-fondo" role="group" aria-label="Color de los distritos"></div>
+<div class="botones" id="b-vlc-red" role="group" aria-label="Filtrar centros por red"></div>
+<div class="grafico" id="g-mapa-vlc"></div>
+<p class="nota">Pasa el ratón o toca cualquier distrito o centro (● público, ◆ concertado/privado) para ver su barrio, la renta de su sección censal y su resultado. Pulsa un centro en el mapa para abrir su desglose curso a curso.</p>
+</section>
+
 <section id="aulas">
-<h2><span class="num">6.</span>Qué ocurre dentro de las aulas: Anexo I y escuela rural (CRA)</h2>
+<h2><span class="num">7.</span>Qué ocurre dentro de las aulas: Anexo I y escuela rural (CRA)</h2>
 <p class="entradilla">En los municipios de predominio lingüístico valenciano, los porcentajes de cada nivel se traducen en aulas concretas mediante la tabla del Anexo I de la Ley 1/2024. Casi la mitad de los cursos superan el 87,5 % a favor de una lengua, mientras un 29 % se sitúa en la franja de reparto entre el 25 % y el 75 %.</p>
 <div class="botones" id="b-polarizacion" role="group" aria-label="Red escolar"></div>
 <p class="titulo-graf">Distribución de los cursos según los tramos de umbral del Anexo I (%)</p>
@@ -160,7 +194,7 @@
 </section>
 
 <section id="buscador">
-<h2><span class="num">7.</span>Explorador interactivo de localidades y centros educativos</h2>
+<h2><span class="num">8.</span>Explorador interactivo de localidades y centros educativos</h2>
 <p class="entradilla">Pulsa sobre cualquiera de las 530 localidades para comparar en un gráfico todos sus colegios e institutos, o pulsa sobre cualquiera de los 1.753 centros para ver su desglose curso a curso de Infantil a ESO.</p>
 <div class="botones" id="b-ejemplos-rapidos" role="group" aria-label="Acceso rápido a localidades"></div>
 <div id="ficha-explorador"></div>

@@ -2,11 +2,18 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 
 import numpy as np
 import pandas as pd
 
-from comun import DATA_PROC, TABLAS, WEB
+from comun import DATA_PROC, DATA_RAW, TABLAS, WEB
+
+
+def norm_geo(s: str) -> str:
+    s = unicodedata.normalize("NFD", str(s).lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return " ".join(s.replace("’", "'").replace("´", "'").replace("-", " ").split())
 
 PROV_CORTA = {
     "Alacant/Alicante": "Alacant",
@@ -352,6 +359,115 @@ def main() -> None:
             eso_v,
         ])
 
+    # 10. Mapas y datos socioeconómicos (comarcas, municipios y València ciudad)
+    raw_soc = DATA_RAW / "socioeconomico"
+    mun_renta = pd.read_csv(DATA_PROC / "municipios_renta_2024.csv", dtype={"cod_ine": str})
+    vlc_cen = pd.read_csv(DATA_PROC / "valencia_centros_barrios_renta.csv", dtype={"cod_centro": str, "cod_distrito": str})
+    t_mren = pd.read_csv(TABLAS / "10_renta_municipal_cv.csv")
+    t_vq = pd.read_csv(TABLAS / "12_valencia_cuartiles_barrio_ols.csv")
+
+    # Mapear cada comarca del GeoJSON a la fila de df_com
+    com_gj = json.loads((raw_soc / "comarcas_cv_simplificado.json").read_text(encoding="utf-8"))
+    com_lookup = {}
+    for _, r in df_com.iterrows():
+        k = norm_geo(r["comarca"])
+        com_lookup[k] = r
+        if "/" in k:
+            for part in k.split("/"):
+                com_lookup[part.strip()] = r
+    com_lookup["valencia"] = com_lookup.get("valencia")
+    com_lookup["el vinalopo mitja"] = com_lookup.get("el vinalopo medio/ el vinalopo mitja")
+    com_lookup["l'alt vinalopo"] = com_lookup.get("el alto vinalopo/ l'alt vinalopo")
+    com_lookup["el baix segura"] = com_lookup.get("el la vega baja/ el baix segura")
+
+    mapa_comarcas = []
+    for f in com_gj:
+        k = norm_geo(f["comarca"])
+        r = com_lookup.get(k)
+        if r is None and "/" in k:
+            for part in k.split("/"):
+                if part.strip() in com_lookup:
+                    r = com_lookup[part.strip()]
+                    break
+        mapa_comarcas.append({
+            "l": str(r["comarca"]) if r is not None else f["comarca"],
+            "prov": PROV_CORTA.get(f["provincia"], f["provincia"]),
+            "v": round(float(r["pct_valenciano"]), 2) if r is not None else None,
+            "n": int(r["votos_totales"]) if r is not None else 0,
+            "vv": int(r["votos_valenciano"]) if r is not None else 0,
+            "vc": int(r["votos_castellano"]) if r is not None else 0,
+            "r": f["rings"],
+        })
+
+    # Mapa de municipios (542) con votos y renta 2024
+    mun_gj = json.loads((raw_soc / "municipios_cv_simplificado.json").read_text(encoding="utf-8"))
+    mr_lookup = mun_renta.set_index("cod_ine").to_dict(orient="index")
+    mapa_municipios = []
+    for f in mun_gj:
+        m_info = mr_lookup.get(f["cod_ine"], {})
+        rp = m_info.get("renta_persona")
+        mapa_municipios.append({
+            "c": f["cod_ine"],
+            "l": f["nombre"],
+            "prov": PROV_CORTA.get(f["provincia"], f["provincia"]),
+            "v": round(float(m_info["pct_valenciano"]), 2) if pd.notna(m_info.get("pct_valenciano")) else None,
+            "n": int(m_info["votos_totales"]) if pd.notna(m_info.get("votos_totales")) else 0,
+            "ren": int(round(rp)) if pd.notna(rp) else None,
+            "r": f["rings"],
+        })
+
+    # València ciudad: distritos (19) + centros geolocalizados (209)
+    dis_gj = json.loads((raw_soc / "valencia_distritos_simplificado.json").read_text(encoding="utf-8"))
+    dis_agg = vlc_cen.groupby("cod_distrito").agg(
+        ren=("renta_persona_secc", "mean"),
+        val=("media_val", "mean"),
+        n=("cod_centro", "count"),
+    ).to_dict(orient="index")
+    mapa_vlc_distritos = []
+    for f in dis_gj:
+        d_info = dis_agg.get(f["cod"], {})
+        mapa_vlc_distritos.append({
+            "c": f["cod"],
+            "l": f["nombre"].title(),
+            "ren": int(round(d_info["ren"])) if pd.notna(d_info.get("ren")) else None,
+            "v": round(float(d_info["val"]), 1) if pd.notna(d_info.get("val")) else None,
+            "n": int(d_info.get("n", 0)),
+            "r": f["rings"],
+        })
+
+    mapa_vlc_centros = []
+    for _, r in vlc_cen.iterrows():
+        mapa_vlc_centros.append({
+            "c": r["cod_centro"],
+            "l": r["nombre"],
+            "bar": r["barrio"] or "",
+            "dis": r["distrito"] or "",
+            "pub": 1 if r["titularidad"] == "Público" else 0,
+            "lon": round(float(r["longitud"]), 5),
+            "lat": round(float(r["latitud"]), 5),
+            "v": round(float(r["media_val"]), 1),
+            "ren": int(round(r["renta_persona_secc"])) if pd.notna(r["renta_persona_secc"]) else None,
+        })
+
+    vlc_cuartiles_renta = {
+        "categorias": [f"{r['cuartil_renta_secc']} (~{int(r['renta_media_persona']):,} €)".replace(",", ".") for _, r in t_vq.iterrows()],
+        "series": [
+            {"nombre": "Red pública", "valores": [{"v": float(r["pct_val_publico"]), "n": int(r["centros_publicos"]), "extra": f"Brecha: +{r['brecha_pub_menos_priv_pp']:.1f} p.".replace(".", ",")} for _, r in t_vq.iterrows()]},
+            {"nombre": "Privada / concertada", "valores": [{"v": float(r["pct_val_priv_conc"]), "n": int(r["centros_priv_conc"])} for _, r in t_vq.iterrows()]},
+        ],
+    }
+
+    cv_renta_cuartiles = [
+        {
+            "l": f"{r['cuartil_renta']} (~{int(r['renta_media_persona']):,} €)".replace(",", "."),
+            "v": float(r["pct_val_ponderado"]),
+            "n": int(r["votos_totales"]),
+            "votos_val": int(r["votos_valenciano"]),
+            "votos_cas": int(r["votos_castellano"]),
+        }
+        for _, r in t_mren.iterrows()
+    ]
+
     datos = {
         "resumen": {
             "votos_val": tot_val,
@@ -384,6 +500,12 @@ def main() -> None:
         "localidades": buscador_loc,
         "centros": buscador_cen,
         "cursos_centro": cursos_por_centro,
+        "mapa_comarcas": mapa_comarcas,
+        "mapa_municipios": mapa_municipios,
+        "mapa_vlc_distritos": mapa_vlc_distritos,
+        "mapa_vlc_centros": mapa_vlc_centros,
+        "vlc_cuartiles_renta": vlc_cuartiles_renta,
+        "cv_renta_cuartiles": cv_renta_cuartiles,
     }
 
     contenido = "/* Generado automáticamente por src/04_web.py — no editar a mano. */\nwindow.DATOS = " + json.dumps(

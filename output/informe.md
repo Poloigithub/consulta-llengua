@@ -84,3 +84,16 @@ La distribución de los **14.489 cursos** respecto a los umbrales del Anexo I de
 Finalmente, el desglose específico de los **46 Centros Rurales Agrupados en sus 138 aularios municipales** (`CRA3.xlsx`, [tabla 09](tablas/09_cra_ambito_linguistico.md)) revela dos realidades rurales notables:
 - En los **88 aularios de ámbito lingüístico valenciano (`V`)**, el apoyo al valenciano es abrumador: **87,78 % de media y 100,0 % de mediana** (el valenciano es mayoritario en el 87,2 % de los cursos).
 - En los **50 aularios de ámbito lingüístico castellano (`C`)**, lejos de ser nulo, el valenciano alcanza una **media del 43,01 %** (45,4 % en los aularios rurales de València y 41,2 % en los de Castelló), reflejando la fuerte elección del valenciano por parte de familias rurales de *La Serranía*, *El Alto Palancia* y *El Rincón de Ademuz*.
+
+## 7. Cruce socioeconómico: ¿influye el barrio donde está el centro?
+
+Al cruzar los datos de la consulta con el **Atlas de Distribución de Renta de los Hogares (INE ADRH, 2024)** y las coordenadas oficiales de los centros (`src/01b_socioeconomico.py`), aparecen dos dinámicas complementarias:
+
+1. **A escala municipal (455 municipios con renta 2024 y voto en la consulta, [tabla 10](tablas/10_renta_municipal_cv.md)):** el cuartil de municipios con menor renta neta por persona (~12.317 €, muy influido por el peso demográfico de La Vega Baja y el sur alicantino) vota solo un **37,67 %** al valenciano, frente al **64,03 %** en el segundo cuartil y el **55,15 %** en el tercero.
+2. **Dentro de València ciudad (209 centros cruzados con sus 587 secciones censales, [tablas 11](tablas/11_valencia_distritos_renta.md) y [12](tablas/12_valencia_cuartiles_barrio_ols.md)):** a pesar de la libertad de elección de centro, la renta del barrio tiene un claro **«efecto tijera»** según la titularidad del colegio:
+
+![Efecto tijera renta y titularidad en València](graficos/07_renta_valencia_barrios.png)
+
+- En los **centros privados-concertados** (*r* = −0,34), la elección del valenciano cae a la mitad conforme sube la renta del barrio: del **24,6 %–25,0 %** en las secciones de renta baja/media-baja al **11,8 %** en el cuartil de mayor renta (> 20.000 €/persona, y apenas **3,4 %** en *El Pla del Real*).
+- En los **centros públicos** (*r* = +0,14), ocurre lo contrario: pasan del **45,0 %** en el cuartil de menor renta al **58,4 %–64,2 %** en secciones de renta media y media-alta (*Benimaclet* 75,2 %, *Extramurs* 75,7 %, *Ciutat Vella* 86,7 %).
+- En una regresión OLS sobre los 209 centros ($R^2 = 0,408$), la interacción `Pública × Renta` es de **+1,84 puntos por cada 1.000 €** (*t* = +2,77), duplicando la brecha entre redes en la misma calle: de **20,4 puntos** en el cuartil más humilde a **43,0 puntos** en el más acomodado.

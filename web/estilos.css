@@ -144,6 +144,15 @@ tr.clicable:hover { background: var(--fondo-2); }
   border: 1px solid var(--linea); background: var(--fondo); color: var(--texto);
 }
 .btn-ficha:hover { border-color: var(--acento); color: var(--acento); }
+.poligono-mapa { transition: fill-opacity .12s, stroke-width .12s; }
+.poligono-mapa:hover { fill-opacity: 0.88; stroke: var(--texto); stroke-width: 1.5; }
+.poligono-mapa.clicable { cursor: pointer; }
+.punto-mapa { cursor: pointer; transition: transform .1s; }
+.punto-mapa:hover { stroke-width: 2.2; }
+.leyenda-escala {
+  display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--texto-2); margin: 4px 0 8px;
+}
+.barra-grad { display: inline-block; width: 130px; height: 10px; border-radius: 999px; border: 1px solid var(--linea); }
 
 /* SVG */
 .rejilla { stroke: var(--linea); stroke-width: 1; }

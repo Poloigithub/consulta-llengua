@@ -219,7 +219,85 @@ def main() -> None:
         "Fuente: `CRA3.xlsx` (46 CRA desglosados en 138 aularios municipales). `V` = predominio lingüístico valenciano; `C` = predominio lingüístico castellano.",
     )
 
-    print("Generadas 9 tablas analíticas (CSV + Markdown) en output/tablas/.")
+    # 10. Renta municipal INE 2024 vs voto al valenciano en toda la Comunitat Valenciana
+    mun_r = pd.read_csv(DATA_PROC / "municipios_renta_2024.csv").dropna(subset=["renta_persona"]).copy()
+    mun_r["cuartil_renta"] = pd.qcut(
+        mun_r["renta_persona"],
+        4,
+        labels=["Q1 (menor renta)", "Q2 (renta media-baja)", "Q3 (renta media-alta)", "Q4 (mayor renta)"],
+    )
+    t_mren = (
+        mun_r.groupby("cuartil_renta", observed=False, as_index=False)
+        .agg(
+            n_municipios=("cod_ine", "count"),
+            renta_media_persona=("renta_persona", lambda s: round(s.mean(), 0)),
+            votos_valenciano=("votos_valenciano", "sum"),
+            votos_castellano=("votos_castellano", "sum"),
+            votos_totales=("votos_totales", "sum"),
+            media_simple_pct_val=("pct_valenciano", lambda s: round(s.mean(), 2)),
+        )
+    )
+    t_mren["pct_val_ponderado"] = (t_mren["votos_valenciano"] / t_mren["votos_totales"] * 100).round(2)
+    guardar_tabla(
+        t_mren,
+        "10_renta_municipal_cv",
+        "Elección de lengua base por cuartil de renta neta municipal (INE ADRH 2024)",
+        "Cruce de 460 municipios con datos completos de renta 2024 del INE y votos válidos en la consulta.",
+    )
+
+    # 11. València ciudad: los 19 distritos por renta media de sus centros y % valenciano por red
+    vlc = pd.read_csv(DATA_PROC / "valencia_centros_barrios_renta.csv").dropna(subset=["renta_persona_secc"]).copy()
+    t_dis = (
+        vlc.groupby(["cod_distrito", "distrito"], as_index=False)
+        .agg(
+            n_centros=("cod_centro", "count"),
+            n_publicos=("titularidad", lambda s: int((s == "Público").sum())),
+            n_priv_conc=("titularidad", lambda s: int((s != "Público").sum())),
+            renta_media_persona=("renta_persona_secc", lambda s: round(s.mean(), 0)),
+            renta_media_hogar=("renta_hogar_secc", lambda s: round(s.mean(), 0)),
+            media_val_total=("media_val", lambda s: round(s.mean(), 2)),
+            media_val_publico=("media_val", lambda s: round(s[vlc.loc[s.index, "titularidad"] == "Público"].mean(), 2) if (vlc.loc[s.index, "titularidad"] == "Público").any() else np.nan),
+            media_val_priv_conc=("media_val", lambda s: round(s[vlc.loc[s.index, "titularidad"] != "Público"].mean(), 2) if (vlc.loc[s.index, "titularidad"] != "Público").any() else np.nan),
+        )
+        .sort_values("renta_media_persona", ascending=False)
+    )
+    guardar_tabla(
+        t_dis,
+        "11_valencia_distritos_renta",
+        "València ciudad: 19 distritos por renta neta media (2024) y voto al valenciano según red",
+        "Fuente: cruce espacial de los 209 centros de València ciudad (coordenadas GVA) con las secciones censales y renta 2024 del INE.",
+    )
+
+    # 12. València ciudad: efecto tijera por cuartil de renta de la sección censal × titularidad
+    vlc["cuartil_renta"] = pd.qcut(
+        vlc["renta_persona_secc"],
+        4,
+        labels=["Q1 (menor renta)", "Q2 (renta media-baja)", "Q3 (renta media-alta)", "Q4 (mayor renta)"],
+    )
+    rows_q = []
+    for q_lbl, g in vlc.groupby("cuartil_renta", observed=False):
+        pub = g[g["titularidad"] == "Público"]
+        priv = g[g["titularidad"] != "Público"]
+        m_pub = round(float(pub["media_val"].mean()), 2)
+        m_priv = round(float(priv["media_val"].mean()), 2)
+        rows_q.append({
+            "cuartil_renta_secc": q_lbl,
+            "renta_media_persona": round(float(g["renta_persona_secc"].mean()), 0),
+            "centros_publicos": int(len(pub)),
+            "centros_priv_conc": int(len(priv)),
+            "pct_val_publico": m_pub,
+            "pct_val_priv_conc": m_priv,
+            "brecha_pub_menos_priv_pp": round(m_pub - m_priv, 2),
+        })
+    t_vlc_q = pd.DataFrame(rows_q)
+    guardar_tabla(
+        t_vlc_q,
+        "12_valencia_cuartiles_barrio_ols",
+        "València ciudad: efecto tijera entre renta de la sección censal y red escolar",
+        "En las secciones de mayor renta (Q4), la brecha entre pública y concertada-privada alcanza 43,0 puntos, más del doble que en Q1 (20,4 puntos). Modelo OLS (n=209, R2=0,408): pendiente concertada = -0,99 p./1.000€ (t=-2,13); interacción pública = +1,84 p./1.000€ (t=+2,77).",
+    )
+
+    print("Generadas 12 tablas analíticas (CSV + Markdown) en output/tablas/.")
 
 
 if __name__ == "__main__":
