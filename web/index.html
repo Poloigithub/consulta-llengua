@@ -153,12 +153,25 @@
 <div class="grafico" id="g-vlc-renta"></div>
 <p class="nota">Resultado: en los barrios de mayor renta (Q4, &gt; 20.000 €/persona) la brecha entre escuela pública y concertada se duplica hasta los <b>43,0 puntos porcentuales</b> en la misma acera, frente a 20,4 puntos en los barrios de menor renta (Q1). Regresión OLS (n = 209, R² = 0,41): interacción pública × renta = +1,84 puntos por cada 1.000 € (<i>t</i> = +2,77).</p>
 
-<h3>Mapa de distritos y centros educativos de València</h3>
+<h3>Mapa de València: comparación directa y vista por distritos y barrios</h3>
+<p>En lugar de superponer escalas de color, puedes alternar entre el <b>doble mapa lado a lado</b> (pública frente a concertada sobre el mismo plano urbano) o los mapas por <b>19 distritos</b> y <b>88 barrios</b>:</p>
+<div class="botones" id="b-vlc-modo" role="group" aria-label="Tipo de mapa de València"></div>
+<div class="botones" id="b-vlc-fondo" role="group" aria-label="Variable del mapa por distritos o barrios"></div>
 <div class="botones" id="b-vlc-zoom" role="group" aria-label="Encuadre del mapa de València"></div>
-<div class="botones" id="b-vlc-fondo" role="group" aria-label="Color de los distritos"></div>
-<div class="botones" id="b-vlc-red" role="group" aria-label="Filtrar centros por red"></div>
 <div class="grafico" id="g-mapa-vlc"></div>
-<p class="nota">Pasa el ratón o toca cualquier distrito o centro (● público, ◆ concertado/privado) para ver su barrio, la renta de su sección censal y su resultado. Pulsa un centro en el mapa para abrir su desglose curso a curso.</p>
+<p class="nota">En el doble mapa, pulsa cualquier punto para abrir el desglose curso a curso de ese colegio o instituto. En la vista por distritos, la etiqueta muestra el valor exacto en cada zona.</p>
+
+<h3>Otras variables clave: % de población extranjera y cooperativas de enseñanza</h3>
+<p>Cruzar los datos con los <b>indicadores demográficos del INE (2024)</b> y la <b>titularidad jurídica exacta del Registro de Centros de la GVA</b> revela dos factores decisivos adicionales:</p>
+<ul>
+  <li><b>Población extranjera en el municipio y en el barrio:</b> en los municipios de mayor proporción de población extranjera (Q4, media del 31,5 %, concentrada en grandes urbes y litoral alicantino), el voto al valenciano cae al <b>42,2 %</b> frente al <b>59,5 %</b> del segundo cuartil. Dentro de València ciudad, un mayor % de población extranjera en la sección censal reduce el voto al valenciano en la red pública (<i>r</i> = −0,21; −0,53 puntos por cada +1 % de población extranjera en el modelo multivariante).</li>
+  <li><b>Cooperativas de enseñanza frente a concertada religiosa:</b> dentro de los 369 centros privados-concertados existe una divisoria interna radical. Mientras los <b>205 concertados religiosos</b> promedian un <b>29,5 %</b> de valenciano y los <b>135 mercantiles/laicos</b> un <b>27,4 %</b>, las <b>29 cooperativas de enseñanza</b> alcanzan un <b>55,8 %</b> (mediana 61,5 %), prácticamente igual que la escuela pública (59,9 %).</li>
+</ul>
+<div class="dos">
+  <div><p class="titulo-graf">Por subtipo jurídico de centro</p><div class="grafico" id="g-subtipos"></div></div>
+  <div><p class="titulo-graf">Por cuartil de % población extranjera (CV)</p><div class="grafico" id="g-cv-extranjera"></div></div>
+</div>
+<p class="nota">Izquierda: promedio por centro según su titularidad en el Registro GVA. Derecha: voto ponderado en 455 municipios según el % de población extranjera (INE 2024).</p>
 </section>
 
 <section id="aulas">

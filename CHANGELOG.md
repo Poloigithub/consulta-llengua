@@ -4,6 +4,12 @@
 
 ## 2026-12-08
 
+### Rediseño del mapa de València, cooperativas de enseñanza y demografía INE 2024
+- **Nuevo mapa dual de València ciudad (`web/graficos.js`, `web/app.js`):** dos mapas lado a lado (*Red pública* vs. *Privada/concertada*) sobre contorno neutro sin mezclar escalas de color, más vistas coropléticas limpias por **19 distritos** (con etiquetas numéricas) y por **88 barrios** para renta, voto público, voto concertado, brecha y `% población extranjera`.
+- **Nuevos cruces de variables (`src/01b_socioeconomico.py`, `src/02_analisis_tablas.py`):**
+  - **Subtipo jurídico en la concertada:** las 29 cooperativas de enseñanza alcanzan un 55,8 % de valenciano (casi como la pública), frente al 29,5 % en los 205 concertados religiosos y 27,4 % en los 135 mercantiles/laicos (`tabla 13`).
+  - **Población extranjera (INE 2024):** en los municipios de mayor proporción de población extranjera (Q4), el valenciano cae al 42,2 % frente al 59,5 % en Q2 (`tabla 14`); en València ciudad el efecto tijera de la renta persiste al controlar por `% extranjera` y edad media ($R^2 = 0,417$).
+
 ### Cruce socioeconómico (INE ADRH 2024) y mapas interactivos SVG
 - `src/01b_socioeconomico.py`: cruce espacial exacto de los centros docentes (coordenadas GVA) con las delimitaciones municipales (ICV), los 88 barrios, 19 distritos y 587 secciones censales de València ciudad, y el Atlas de Distribución de Renta de los Hogares 2024 del INE.
 - Nuevas tablas analíticas (`10_renta_municipal_cv`, `11_valencia_distritos_renta`, `12_valencia_cuartiles_barrio_ols`) y gráfico `07_renta_valencia_barrios.png`: identificación del «efecto tijera» en València ciudad (la concertada cae del 25 % al 11,8 % al subir la renta del barrio, mientras la pública sube del 45 % al 64 %, ampliando la brecha de 20,4 a 43,0 puntos).

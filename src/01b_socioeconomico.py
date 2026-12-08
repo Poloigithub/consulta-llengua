@@ -95,6 +95,25 @@ def find_in_gj(lon: float, lat: float, bbox_features) -> dict | None:
     return None
 
 
+def clasificar_subtipo(row) -> str:
+    if row["titularidad"] == "Público":
+        return "Público"
+    cif = str(row.get("cif") or "")
+    tit = str(row.get("titular") or "").upper()
+    if cif.startswith("R") or any(
+        k in tit
+        for k in (
+            "ARZOBISP", "OBISP", "PARROQ", "RELIG", "HERMAN", "HIJAS", "COMPAÑ",
+            "ESCOLAP", "SALESIAN", "MARIST", "JESUIT", "FRANCISCAN", "DOMINIC",
+            "CARMELIT", "AGUSTIN", "TERESIAN", "DIOCES", "CONGREG", "INST. SECULAR",
+        )
+    ):
+        return "Concertado religioso"
+    if "COOP" in tit:
+        return "Cooperativa de enseñanza"
+    return "Otro privado/concertado"
+
+
 def main() -> None:
     df_cen = pd.read_csv(DATA_PROC / "resultados_centros_cursos.csv", dtype={"cod_centro": str})
     df_mun = pd.read_csv(DATA_PROC / "votos_por_localidad_armonizada.csv")
@@ -103,6 +122,8 @@ def main() -> None:
 
     df_ine = pd.read_csv(RAW_SOC / "ine_adrh_2024_cv.csv", sep=";", dtype=str)
     df_ine["valor"] = df_ine["Total"].apply(parse_ine_num)
+    df_demo = pd.read_csv(RAW_SOC / "ine_demo_2024_cv.csv", sep=";", dtype=str)
+    df_demo["valor"] = df_demo["Total"].apply(parse_ine_num)
 
     # 1. Renta municipal INE 2024
     ine_mun = df_ine[df_ine["Distritos"].isna() & df_ine["Secciones"].isna()].copy()
@@ -123,7 +144,22 @@ def main() -> None:
         })
     )
 
-    # 2. Centros geolocalizados + asignación a municipio INE
+    # 1b. Demografía municipal INE 2024
+    demo_mun = df_demo[df_demo["Distritos"].isna() & df_demo["Secciones"].isna()].copy()
+    demo_mun["cod_ine"] = demo_mun["Municipios"].str.extract(r"^(\d{5})")[0]
+    piv_demo_mun = (
+        demo_mun.pivot_table(index="cod_ine", columns="Indicadores demográficos", values="valor", aggfunc="first")
+        .reset_index()
+        .rename(columns={
+            "Edad media de la población": "edad_media",
+            "Porcentaje de población menor de 18 años": "pct_menores_18",
+            "Porcentaje de población española": "pct_espanola",
+            "Población": "poblacion_ine",
+        })
+    )
+    piv_demo_mun["pct_extranjera"] = (100.0 - piv_demo_mun["pct_espanola"]).round(2)
+
+    # 2. Centros geolocalizados + asignación a municipio INE + subtipo titularidad
     mun_simp = json.loads((RAW_SOC / "municipios_cv_simplificado.json").read_text(encoding="utf-8"))
     mun_bbox = add_bbox_rings(mun_simp)
 
@@ -138,8 +174,9 @@ def main() -> None:
             n_cursos=("curso", "count"),
             media_val=("pct_valenciano", "mean"),
         )
-        .merge(df_gva[["cod_centro", "longitud", "latitud", "codigo_postal", "regimen"]], on="cod_centro", how="left")
+        .merge(df_gva[["cod_centro", "longitud", "latitud", "codigo_postal", "regimen", "titular", "cif"]], on="cod_centro", how="left")
     )
+    centros_meta["subtipo_centro"] = centros_meta.apply(clasificar_subtipo, axis=1)
 
     centros_meta["cod_ine"] = [
         (find_in_rings(float(r["longitud"]), float(r["latitud"]), mun_bbox) or {}).get("cod_ine")
@@ -175,7 +212,7 @@ def main() -> None:
     )
     mun_agg["pct_valenciano"] = (mun_agg["votos_valenciano"] / mun_agg["votos_totales"] * 100).round(2)
     mun_agg["pct_castellano"] = (mun_agg["votos_castellano"] / mun_agg["votos_totales"] * 100).round(2)
-    mun_renta = mun_agg.merge(piv_ine_mun, on="cod_ine", how="left")
+    mun_renta = mun_agg.merge(piv_ine_mun, on="cod_ine", how="left").merge(piv_demo_mun, on="cod_ine", how="left")
     mun_renta.to_csv(DATA_PROC / "municipios_renta_2024.csv", index=False)
 
     # 4. València ciudad: cruce por barrio, distrito y sección censal (209 centros)
@@ -195,6 +232,20 @@ def main() -> None:
             "Mediana de la renta por unidad de consumo": "mediana_uc_secc",
         })
     )
+
+    # 4b. Demografía por sección censal de València ciudad
+    demo_vlc = df_demo[df_demo["Municipios"].str.startswith("46250") & df_demo["Secciones"].notna()].copy()
+    demo_vlc["cod_secc_10"] = demo_vlc["Secciones"].str.extract(r"^(\d{10})")[0]
+    piv_demo_vlc = (
+        demo_vlc.pivot_table(index="cod_secc_10", columns="Indicadores demográficos", values="valor", aggfunc="first")
+        .reset_index()
+        .rename(columns={
+            "Edad media de la población": "edad_media_secc",
+            "Porcentaje de población española": "pct_espanola_secc",
+            "Porcentaje de población menor de 18 años": "pct_menores_18_secc",
+        })
+    )
+    piv_demo_vlc["pct_extranjera_secc"] = (100.0 - piv_demo_vlc["pct_espanola_secc"]).round(2)
 
     gj_bar = add_bbox_gj(json.loads((RAW_SOC / "valencia_barrios.geojson").read_text(encoding="utf-8"))["features"])
     dis_simp = json.loads((RAW_SOC / "valencia_distritos_simplificado.json").read_text(encoding="utf-8"))
@@ -217,7 +268,7 @@ def main() -> None:
     vlc["distrito"] = distritos
     vlc["cod_distrito"] = cod_distritos
     vlc["cod_secc_10"] = seccs
-    vlc = vlc.merge(piv_vlc_sec, on="cod_secc_10", how="left")
+    vlc = vlc.merge(piv_vlc_sec, on="cod_secc_10", how="left").merge(piv_demo_vlc, on="cod_secc_10", how="left")
     vlc.to_csv(DATA_PROC / "valencia_centros_barrios_renta.csv", index=False)
 
     print(

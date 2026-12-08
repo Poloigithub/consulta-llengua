@@ -420,19 +420,66 @@ def main() -> None:
     dis_gj = json.loads((raw_soc / "valencia_distritos_simplificado.json").read_text(encoding="utf-8"))
     dis_agg = vlc_cen.groupby("cod_distrito").agg(
         ren=("renta_persona_secc", "mean"),
+        ext=("pct_extranjera_secc", "mean"),
         val=("media_val", "mean"),
+        val_pub=("media_val", lambda s: s[vlc_cen.loc[s.index, "titularidad"] == "Público"].mean() if (vlc_cen.loc[s.index, "titularidad"] == "Público").any() else np.nan),
+        val_priv=("media_val", lambda s: s[vlc_cen.loc[s.index, "titularidad"] != "Público"].mean() if (vlc_cen.loc[s.index, "titularidad"] != "Público").any() else np.nan),
         n=("cod_centro", "count"),
     ).to_dict(orient="index")
     mapa_vlc_distritos = []
     for f in dis_gj:
         d_info = dis_agg.get(f["cod"], {})
+        vp = d_info.get("val_pub")
+        vpr = d_info.get("val_priv")
+        brecha = (vp - vpr) if (pd.notna(vp) and pd.notna(vpr)) else np.nan
         mapa_vlc_distritos.append({
             "c": f["cod"],
             "l": f["nombre"].title(),
             "ren": int(round(d_info["ren"])) if pd.notna(d_info.get("ren")) else None,
+            "ext": round(float(d_info["ext"]), 1) if pd.notna(d_info.get("ext")) else None,
             "v": round(float(d_info["val"]), 1) if pd.notna(d_info.get("val")) else None,
+            "vp": round(float(vp), 1) if pd.notna(vp) else None,
+            "vpr": round(float(vpr), 1) if pd.notna(vpr) else None,
+            "br": round(float(brecha), 1) if pd.notna(brecha) else None,
             "n": int(d_info.get("n", 0)),
             "r": f["rings"],
+        })
+
+    # 88 barrios de València simplificados
+    bar_gj = json.loads((raw_soc / "valencia_barrios.geojson").read_text(encoding="utf-8"))["features"]
+    bar_agg = vlc_cen.groupby("barrio").agg(
+        ren=("renta_persona_secc", "mean"),
+        ext=("pct_extranjera_secc", "mean"),
+        val=("media_val", "mean"),
+        n=("cod_centro", "count"),
+    ).to_dict(orient="index")
+
+    def simp_bar_geom(geom):
+        polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+        res = []
+        for poly in polys:
+            ring = poly[0]
+            out = [ring[0]]
+            for p in ring[1:-1]:
+                if abs(p[0] - out[-1][0]) + abs(p[1] - out[-1][1]) >= 0.0007:
+                    out.append(p)
+            out.append(ring[-1])
+            if len(out) >= 4:
+                res.append([[round(p[0], 4), round(p[1], 4)] for p in out])
+        return res
+
+    mapa_vlc_barrios = []
+    for f in bar_gj:
+        nom_b = f["properties"]["nombre"]
+        b_info = bar_agg.get(nom_b, {})
+        mapa_vlc_barrios.append({
+            "l": nom_b.title(),
+            "c": str(f["properties"]["coddistrit"]).zfill(2),
+            "v": round(float(b_info["val"]), 1) if pd.notna(b_info.get("val")) else None,
+            "ren": int(round(b_info["ren"])) if pd.notna(b_info.get("ren")) else None,
+            "ext": round(float(b_info["ext"]), 1) if pd.notna(b_info.get("ext")) else None,
+            "n": int(b_info.get("n", 0)),
+            "r": simp_bar_geom(f["geometry"]),
         })
 
     mapa_vlc_centros = []
@@ -447,6 +494,7 @@ def main() -> None:
             "lat": round(float(r["latitud"]), 5),
             "v": round(float(r["media_val"]), 1),
             "ren": int(round(r["renta_persona_secc"])) if pd.notna(r["renta_persona_secc"]) else None,
+            "ext": round(float(r["pct_extranjera_secc"]), 1) if pd.notna(r["pct_extranjera_secc"]) else None,
         })
 
     vlc_cuartiles_renta = {
@@ -466,6 +514,27 @@ def main() -> None:
             "votos_cas": int(r["votos_castellano"]),
         }
         for _, r in t_mren.iterrows()
+    ]
+
+    t_sub = pd.read_csv(TABLAS / "13_subtipo_titularidad_cooperativas.csv")
+    subtipo_centros = [
+        {
+            "l": f"{r['subtipo_centro']} ({int(r['n_centros'])})",
+            "v": float(r["media_val"]),
+            "n": int(r["n_centros"]),
+            "col": 0 if r["media_val"] >= 50 else 1,
+        }
+        for _, r in t_sub.iterrows()
+    ]
+
+    t_ext = pd.read_csv(TABLAS / "14_demografia_extranjera_municipios.csv")
+    cv_extranjera_cuartiles = [
+        {
+            "l": f"{r['cuartil_extranjera']} (~{r['pct_extranjera_medio']:.1f} %)".replace(".", ","),
+            "v": float(r["pct_val_ponderado"]),
+            "n": int(r["votos_totales"]),
+        }
+        for _, r in t_ext.iterrows()
     ]
 
     datos = {
@@ -503,9 +572,12 @@ def main() -> None:
         "mapa_comarcas": mapa_comarcas,
         "mapa_municipios": mapa_municipios,
         "mapa_vlc_distritos": mapa_vlc_distritos,
+        "mapa_vlc_barrios": mapa_vlc_barrios,
         "mapa_vlc_centros": mapa_vlc_centros,
         "vlc_cuartiles_renta": vlc_cuartiles_renta,
         "cv_renta_cuartiles": cv_renta_cuartiles,
+        "subtipo_centros": subtipo_centros,
+        "cv_extranjera_cuartiles": cv_extranjera_cuartiles,
     }
 
     contenido = "/* Generado automáticamente por src/04_web.py — no editar a mano. */\nwindow.DATOS = " + json.dumps(

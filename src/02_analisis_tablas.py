@@ -297,7 +297,49 @@ def main() -> None:
         "En las secciones de mayor renta (Q4), la brecha entre pública y concertada-privada alcanza 43,0 puntos, más del doble que en Q1 (20,4 puntos). Modelo OLS (n=209, R2=0,408): pendiente concertada = -0,99 p./1.000€ (t=-2,13); interacción pública = +1,84 p./1.000€ (t=+2,77).",
     )
 
-    print("Generadas 12 tablas analíticas (CSV + Markdown) en output/tablas/.")
+    # 13. Subtipo de titularidad (cooperativas vs concertados religiosos vs otros privados) y % extranjeros
+    cen_geo = pd.read_csv(DATA_PROC / "centros_geolocalizados.csv", dtype={"cod_centro": str})
+    t_sub = (
+        cen_geo.groupby("subtipo_centro", as_index=False)
+        .agg(
+            n_centros=("cod_centro", "count"),
+            media_val=("media_val", lambda s: round(s.mean(), 2)),
+            mediana_val=("media_val", lambda s: round(s.median(), 2)),
+        )
+        .sort_values("media_val", ascending=False)
+    )
+    guardar_tabla(
+        t_sub,
+        "13_subtipo_titularidad_cooperativas",
+        "Voto al valenciano según subtipo jurídico del centro (público, cooperativa, religioso, otros)",
+        "Fuente: Registro de Centros Docentes GVA (`titular` y `cif`). Las 29 cooperativas de enseñanza promedian un 55,8 % de valenciano, casi el doble que los concertados religiosos (29,5 %) y mercantiles (27,4 %).",
+    )
+
+    mun_ext = mun_r.dropna(subset=["pct_extranjera"]).copy()
+    mun_ext["cuartil_extranjera"] = pd.qcut(
+        mun_ext["pct_extranjera"],
+        4,
+        labels=["Q1 (menor % extranjera)", "Q2", "Q3", "Q4 (mayor % extranjera)"],
+    )
+    t_ext = (
+        mun_ext.groupby("cuartil_extranjera", observed=False, as_index=False)
+        .agg(
+            n_municipios=("cod_ine", "count"),
+            pct_extranjera_medio=("pct_extranjera", lambda s: round(s.mean(), 2)),
+            votos_valenciano=("votos_valenciano", "sum"),
+            votos_totales=("votos_totales", "sum"),
+            media_simple_pct_val=("pct_valenciano", lambda s: round(s.mean(), 2)),
+        )
+    )
+    t_ext["pct_val_ponderado"] = (t_ext["votos_valenciano"] / t_ext["votos_totales"] * 100).round(2)
+    guardar_tabla(
+        t_ext,
+        "14_demografia_extranjera_municipios",
+        "Elección de lengua base por cuartil de población extranjera en el municipio (INE 2024)",
+        "Fuente: INE ADRH Indicadores demográficos 2024 (455 municipios).",
+    )
+
+    print("Generadas 14 tablas analíticas (CSV + Markdown) en output/tablas/.")
 
 
 if __name__ == "__main__":

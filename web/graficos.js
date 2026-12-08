@@ -360,67 +360,161 @@
     cont.prepend(ley);
   }
 
-  function mapaValencia(cont, distritos, centros, o = {}) {
+  function centroideRing(ring) {
+    let sx = 0, sy = 0;
+    ring.forEach(([x, y]) => { sx += x; sy += y; });
+    return [sx / ring.length, sy / ring.length];
+  }
+
+  function mapaValencia(cont, distritos, barrios, centros, o = {}) {
     if (!cont || !distritos || !distritos.length) return;
+    cont.innerHTML = "";
+    const modo = o.modo || "dual"; // "dual" | "distritos" | "barrios"
+    const soloUrbano = o.zoomCentro !== false;
+    const baseDis = soloUrbano ? distritos.filter((d) => d.c !== "19") : distritos;
+
+    if (modo === "dual") {
+      // Dos mapas limpios lado a lado: Red pública vs Privada/Concertada sobre contorno neutro
+      const grid = document.createElement("div");
+      grid.className = "dos";
+      const c1 = document.createElement("div");
+      const c2 = document.createElement("div");
+      grid.appendChild(c1);
+      grid.appendChild(c2);
+
+      const ley = document.createElement("div");
+      ley.className = "leyenda-escala";
+      ley.innerHTML =
+        `<span>0 % val. (100 % cast.)</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,#eb6834,#e8e5de 50%,#2a78d6)"></i>` +
+        `<span>100 % valenciano</span>`;
+      cont.appendChild(ley);
+      cont.appendChild(grid);
+
+      const dibujarPanel = (panel, titulo, esPub) => {
+        const tit = document.createElement("p");
+        tit.className = "titulo-graf";
+        tit.style.margin = "4px 0 6px";
+        tit.textContent = titulo;
+        panel.appendChild(tit);
+        const box = document.createElement("div");
+        panel.appendChild(box);
+
+        const ancho = Math.min(medir(box), 420);
+        const alto = Math.round(ancho * 0.92);
+        const { svg } = lienzo(box, alto, titulo, ancho);
+        const { P } = proyectar(baseDis, ancho, alto, 10);
+
+        baseDis.forEach((d) => {
+          const p = el(
+            "path",
+            { d: ringsToPath(d.r, P), fill: css("--fondo-2"), stroke: css("--linea"), "stroke-width": 1.1, class: "poligono-mapa" },
+            svg
+          );
+          const vRed = esPub ? d.vp : d.vpr;
+          const vTxt = vRed != null ? `<b>${fmt(vRed, 1)} % val.</b>` : "Sin centros de esta red";
+          const renTxt = d.ren != null ? `<br>Renta media: ${fmtN(d.ren)} €/pers.` : "";
+          bindTip(p, `<b>${d.l}</b><br>${esPub ? "Red pública" : "Priv./Conc."}: ${vTxt}${renTxt}`);
+        });
+
+        centros.forEach((c) => {
+          if ((esPub && !c.pub) || (!esPub && c.pub)) return;
+          if (soloUrbano && c.lat < 39.42) return;
+          const [x, y] = P(c.lon, c.lat);
+          const fill = colorVoto(c.v);
+          const nodo = el(
+            "circle",
+            { cx: x.toFixed(1), cy: y.toFixed(1), r: 5.0, fill, stroke: "#111", "stroke-width": 1.0, class: "punto-mapa" },
+            svg
+          );
+          const renC = c.ren != null ? `<br>Renta sección: <b>${fmtN(c.ren)} €/pers.</b>` : "";
+          bindTip(nodo, `<b>${c.l}</b><br>${c.bar} (${c.dis})<br>Valenciano: <b>${fmt(c.v, 1)} %</b>${renC}<br><i>Pulsa para ver curso a curso</i>`);
+          if (o.alClicCentro) nodo.addEventListener("click", () => o.alClicCentro(c.c));
+        });
+      };
+
+      dibujarPanel(c1, "Red pública (124 centros)", true);
+      dibujarPanel(c2, "Privada / concertada (85 centros)", false);
+      return;
+    }
+
+    // Vista coroplética limpia (por 19 distritos o por 88 barrios, sin puntos superpuestos)
+    const items =
+      modo === "barrios"
+        ? (soloUrbano ? barrios.filter((b) => b.c !== "19") : barrios)
+        : baseDis;
     const ancho = Math.min(medir(cont), 740);
     const alto = Math.round(ancho * 0.72);
     const { svg } = lienzo(cont, alto, o.etiqueta, ancho);
-    // Proyectar sobre el casco urbano continuo (excluir extremos rurales de El Saler si comprimen demasiado, o incluir todos con zoom)
-    const filtroCentro = o.zoomCentro
-      ? distritos.filter((d) => !["19"].includes(d.c)) // Excluir Pobles del Sud (Albufera) para ver bien los 18 distritos urbanos
-      : distritos;
-    const { P } = proyectar(filtroCentro, ancho, alto, 14);
-    const modoRenta = o.fondo === "renta";
+    const { P } = proyectar(items, ancho, alto, 14);
+    const varMap = o.fondo || "renta";
 
-    filtroCentro.forEach((d) => {
-      const fill = modoRenta ? colorRenta(d.ren, 12000, 26000) : colorVoto(d.v);
+    const colorPoligono = (d) => {
+      if (varMap === "renta") return colorRenta(d.ren, 11500, 26500);
+      if (varMap === "ext") return colorRenta(d.ext, 5, 28);
+      if (varMap === "brecha") return d.br == null ? css("--fondo-2") : colorRenta(d.br, 0, 75);
+      if (varMap === "pub") return colorVoto(d.vp);
+      if (varMap === "priv") return colorVoto(d.vpr);
+      return colorVoto(d.v);
+    };
+
+    items.forEach((d) => {
       const p = el(
         "path",
-        {
-          d: ringsToPath(d.r, P),
-          fill,
-          "fill-opacity": 0.42,
-          stroke: css("--texto-2"),
-          "stroke-width": 1.0,
-          class: "poligono-mapa",
-        },
+        { d: ringsToPath(d.r, P), fill: colorPoligono(d), stroke: css("--fondo"), "stroke-width": modo === "barrios" ? 0.8 : 1.2, class: "poligono-mapa" },
         svg
       );
-      const renTxt = d.ren != null ? `<br>Renta media centros: <b>${fmtN(d.ren)} €/pers.</b>` : "";
-      const valTxt = d.v != null ? `<br>Media centros: <b>${fmt(d.v, 1)} % val.</b> (${d.n} centros)` : "";
-      bindTip(p, `<b>Distrito: ${d.l}</b>${renTxt}${valTxt}`);
-    });
+      const det = [
+        d.v != null ? `Media centros: <b>${fmt(d.v, 1)} % val.</b> (${d.n} centros)` : "Sin centros en la consulta",
+        d.vp != null ? `Pública: <b>${fmt(d.vp, 1)} %</b>` : "",
+        d.vpr != null ? `Concertada: <b>${fmt(d.vpr, 1)} %</b>` : "",
+        d.br != null ? `Brecha pub − conc: <b>+${fmt(d.br, 1)} p.</b>` : "",
+        d.ren != null ? `Renta 2024: <b>${fmtN(d.ren)} €/pers.</b>` : "",
+        d.ext != null ? `Población extranjera: <b>${fmt(d.ext, 1)} %</b>` : "",
+      ].filter(Boolean).join("<br>");
+      bindTip(p, `<b>${d.l}</b><br>${det}`);
 
-    // Dibujar centros (pública = círculo, concertada = rombo)
-    centros.forEach((c) => {
-      if (o.red === "pub" && !c.pub) return;
-      if (o.red === "priv" && c.pub) return;
-      if (o.zoomCentro && c.lat < 39.42) return; // fuera de encuadre Albufera
-      const [x, y] = P(c.lon, c.lat);
-      if (x < 0 || x > ancho || y < 0 || y > alto) return;
-      const fill = colorVoto(c.v);
-      let nodo;
-      if (c.pub) {
-        nodo = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 5.2, fill, stroke: "#111", "stroke-width": 1.1, class: "punto-mapa" }, svg);
-      } else {
-        const s = 5.2;
-        const pts = `${x},${y - s} ${x + s},${y} ${x},${y + s} ${x - s},${y}`;
-        nodo = el("polygon", { points: pts, fill, stroke: "#111", "stroke-width": 1.1, class: "punto-mapa" }, svg);
+      // En vista por distritos, escribir el valor numérico en el centroide del polígono principal
+      if (modo === "distritos" && d.r && d.r.length) {
+        let bestRing = d.r[0];
+        d.r.forEach((rg) => { if (rg.length > bestRing.length) bestRing = rg; });
+        const [clon, clat] = centroideRing(bestRing);
+        const [tx, ty] = P(clon, clat);
+        const valShow =
+          varMap === "renta" ? (d.ren != null ? fmt(d.ren / 1000, 1) + "k" : "") :
+          varMap === "ext" ? (d.ext != null ? fmt(d.ext, 0) + "%" : "") :
+          varMap === "brecha" ? (d.br != null ? "+" + fmt(d.br, 0) : "") :
+          varMap === "pub" ? (d.vp != null ? fmt(d.vp, 0) + "%" : "") :
+          varMap === "priv" ? (d.vpr != null ? fmt(d.vpr, 0) + "%" : "") :
+          (d.v != null ? fmt(d.v, 0) + "%" : "");
+        if (valShow) {
+          texto(svg, tx, ty + 4, valShow, {
+            class: "valor pequeno",
+            "text-anchor": "middle",
+            "pointer-events": "none",
+            style: "font-weight:700;paint-order:stroke;stroke:var(--fondo);stroke-width:3px;stroke-linejoin:round;",
+          });
+        }
       }
-      const renC = c.ren != null ? `<br>Renta sección censal 2024: <b>${fmtN(c.ren)} €/pers.</b>` : "";
-      bindTip(
-        nodo,
-        `<b>${c.l}</b> (${c.pub ? "Público" : "Priv./Conc."})<br>${c.bar} · ${c.dis}<br>Valenciano: <b>${fmt(c.v, 1)} %</b>${renC}<br><i>Pulsa para ver curso a curso</i>`
-      );
-      if (o.alClicCentro) nodo.addEventListener("click", () => o.alClicCentro(c.c));
     });
 
     const ley = document.createElement("div");
-    ley.className = "leyenda";
-    ley.innerHTML =
-      `<span><b>●</b> Centro público</span>` +
-      `<span><b>◆</b> Privado / concertado</span>` +
-      `<span>Color del punto: naranja (castellano) → azul (valenciano)</span>`;
+    ley.className = "leyenda-escala";
+    if (varMap === "renta" || varMap === "ext" || varMap === "brecha") {
+      const etq =
+        varMap === "renta" ? ["Menor renta (~11.500 €)", "Mayor renta (~26.500 €)"] :
+        varMap === "ext" ? ["Menor % extranjera (~5 %)", "Mayor % extranjera (~28 %)"] :
+        ["Menor brecha (0 p.)", "Mayor brecha (+75 p.)"];
+      ley.innerHTML =
+        `<span>${etq[0]}</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,rgb(237,244,236),rgb(17,118,92))"></i>` +
+        `<span>${etq[1]}</span>`;
+    } else {
+      ley.innerHTML =
+        `<span>100 % Castellano</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,#eb6834,#e8e5de 50%,#2a78d6)"></i>` +
+        `<span>100 % Valenciano</span>`;
+    }
     cont.prepend(ley);
   }
 
