@@ -169,10 +169,11 @@
       etiqueta: "Resultados en las 15 localidades con más votos de la provincia de Castelló",
     });
     G.mapaCastelloCiudad($("g-mapa-cs-ciudad"), D.castello.ciudad_contorno, D.castello.ciudad_centros, {
+      secciones: D.castello.ciudad_secciones,
       alClicCentro: (cod) => abrirCentro(cod, true),
     });
     G.barras($("g-cs-subtipos"), D.castello.ciudad_subtipos, {
-      izq: 175,
+      izq: 205,
       max: 100,
       paso: 25,
       ref: 50,
@@ -180,7 +181,7 @@
       etiqueta: "Porcentaje medio de valenciano por tipo de centro en Castelló de la Plana",
     });
     G.grupos($("g-cs-cp"), D.castello.ciudad_cp, {
-      izq: 155,
+      izq: 205,
       max: 100,
       colores: [0, 1],
       etiqueta: "Red pública frente a privada-concertada por código postal en Castelló de la Plana",

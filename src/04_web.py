@@ -32,8 +32,8 @@ def main() -> None:
     df_prov = pd.read_csv(DATA_PROC / "votos_por_provincia.csv")
     df_com = pd.read_csv(DATA_PROC / "votos_por_comarca.csv")
     df_mun_arm = pd.read_csv(DATA_PROC / "votos_por_localidad_armonizada.csv")
-    df_cen = pd.read_csv(DATA_PROC / "resultados_centros_cursos.csv")
-    df_cra = pd.read_csv(DATA_PROC / "resultados_cra_aularios.csv")
+    df_cen = pd.read_csv(DATA_PROC / "resultados_centros_cursos.csv", dtype={"cod_centro": str})
+    df_cra = pd.read_csv(DATA_PROC / "resultados_cra_aularios.csv", dtype={"cod_centro": str, "cod_aulario": str})
 
     t_tam = pd.read_csv(TABLAS / "04_gradiente_tamano_localidad.csv")
     t_tit = pd.read_csv(TABLAS / "06_brecha_titularidad.csv")
@@ -323,7 +323,7 @@ def main() -> None:
             r["localidad"],
             int(r["votos_valenciano"]),
             int(r["votos_castellano"]),
-            round(float(r["pct_valenciano"]), 2),
+            round(float(r["pct_valenciano"]), 2) if pd.notna(r["pct_valenciano"]) else 0.0,
         ])
 
     piv_etapa = df_cen.pivot_table(index="cod_centro", columns="nivel", values="pct_valenciano", aggfunc="mean")
@@ -795,8 +795,9 @@ def main() -> None:
         })
     cs_prov_subtipos.sort(key=lambda x: -x["v"])
 
-    # Castelló de la Plana (+Grau): 58 centros, contorno continental, subtipos y códigos postales
+    # Castelló de la Plana (+Grau): 58 centros, contorno continental, secciones censales, subtipos y códigos postales
     cas_contorno = json.loads((raw_soc / "castello_ciudad_contorno.json").read_text(encoding="utf-8"))
+    cas_secciones = json.loads((raw_soc / "castello_secciones_simplificado.json").read_text(encoding="utf-8"))
     ids_cas = df_cen[df_cen["localidad_original"].isin(["CASTELLÓ DE LA PLANA", "CASTELLÓN DE LA PLANA", "GRAU DE CASTELLÓ"])]["cod_centro"].unique()
     ids_grau = set(df_cen[df_cen["localidad_original"] == "GRAU DE CASTELLÓ"]["cod_centro"].unique())
     cas_geo = cen_geo_all[cen_geo_all["cod_centro"].isin(ids_cas)].copy()
@@ -884,6 +885,7 @@ def main() -> None:
             "lon": round(float(r["longitud"]), 5),
             "lat": round(float(r["latitud"]), 5),
             "v": round(float(r["media_val"]), 1),
+            "ren": int(round(r["renta_persona_secc"])) if pd.notna(r.get("renta_persona_secc")) else None,
         })
 
     datos = {
@@ -940,6 +942,7 @@ def main() -> None:
             "ciudades15": cs_ciudades15,
             "prov_subtipos": cs_prov_subtipos,
             "ciudad_contorno": cas_contorno,
+            "ciudad_secciones": cas_secciones,
             "ciudad_subtipos": cas_subtipos,
             "ciudad_cp": cas_cp,
             "ciudad_centros": cas_centros_mapa,
@@ -947,7 +950,7 @@ def main() -> None:
     }
 
     contenido = "/* Generado automáticamente por src/04_web.py — no editar a mano. */\nwindow.DATOS = " + json.dumps(
-        datos, ensure_ascii=False, separators=(",", ":")
+        datos, ensure_ascii=False, allow_nan=False, separators=(",", ":")
     ) + ";\n"
     salida = WEB / "datos.js"
     salida.write_text(contenido, encoding="utf-8")

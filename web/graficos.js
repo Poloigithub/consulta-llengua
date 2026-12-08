@@ -138,7 +138,8 @@
       const g = el("g", { class: "barra" }, svg);
       el("rect", { x: 0, y: yc, width: ancho, height: fila, fill: "transparent" }, g);
       const clsEtq = "etiqueta" + (d.destacar ? " destacada" : "");
-      if (arriba) texto(g, m.l, yc + 12, d.l, { class: clsEtq });
+      const halo = "paint-order:stroke;stroke:var(--fondo);stroke-width:3px;stroke-linejoin:round;";
+      if (arriba) texto(g, m.l, yc + 12, d.l, { class: clsEtq, style: halo });
       else texto(g, m.l - 8, y + altoB / 2 + 4, d.l, { class: clsEtq, "text-anchor": "end" });
 
       const c = d.col != null ? color(d.col) : o.colorear50 ? (d.v >= 50 ? color(0) : color(1)) : color(0);
@@ -180,7 +181,8 @@
     const cols = datos.series.map((_, i) => color(o.colores ? o.colores[i] : i));
     datos.categorias.forEach((cat, i) => {
       const yc = m.t + i * fila, y0 = yc + sube;
-      if (arriba) texto(svg, m.l, yc + 13, cat, { class: "etiqueta" });
+      const halo = "paint-order:stroke;stroke:var(--fondo);stroke-width:3px;stroke-linejoin:round;";
+      if (arriba) texto(svg, m.l, yc + 13, cat, { class: "etiqueta", style: halo });
       else texto(svg, m.l - 8, y0 + (ns * altoB) / 2 + 4, cat, { class: "etiqueta", "text-anchor": "end" });
 
       datos.series.forEach((s, j) => {
@@ -618,17 +620,27 @@
       el("rect", { x: 0, y: 0, width: ancho, height: alto, rx: 6 }, cp);
 
       const gFondo = el("g", { "clip-path": `url(#${clipId})` }, svg);
-      el("rect", { x: 0, y: 0, width: ancho, height: alto, rx: 6, fill: css("--fondo-2"), "fill-opacity": 0.35 }, gFondo);
+      el("rect", { x: 0, y: 0, width: ancho, height: alto, rx: 6, fill: css("--fondo-2"), "fill-opacity": 0.28 }, gFondo);
       el(
         "path",
         { d: ringsToPath(contorno.rings, P), fill: css("--fondo-2"), stroke: css("--linea"), "stroke-width": 1.3 },
         gFondo
       );
+      if (o.secciones && o.secciones.length) {
+        o.secciones.forEach((ringsSec) => {
+          el(
+            "path",
+            { d: ringsToPath(ringsSec, P), fill: "none", stroke: css("--linea"), "stroke-width": 0.65, "stroke-opacity": 0.85 },
+            gFondo
+          );
+        });
+      }
 
-      const [ux, uy] = P(-0.045, 40.013);
-      const [gx, gy] = P(0.012, 39.987);
-      texto(gFondo, ux, uy, "Casco urbano", { class: "eje nota", "text-anchor": "middle" });
-      texto(gFondo, gx, gy, "Grau", { class: "eje nota", "text-anchor": "middle" });
+      const [ux, uy] = P(-0.045, 40.014);
+      const [gx, gy] = P(0.012, 39.989);
+      const haloM = "paint-order:stroke;stroke:var(--fondo-2);stroke-width:3px;stroke-linejoin:round;";
+      texto(gFondo, ux, uy, "Casco urbano", { class: "eje nota", "text-anchor": "middle", style: haloM });
+      texto(gFondo, gx, gy, "Grau", { class: "eje nota", "text-anchor": "middle", style: haloM });
 
       centros.forEach((c) => {
         if ((esPub && !c.pub) || (!esPub && c.pub)) return;
@@ -637,15 +649,16 @@
         const fill = colorVoto(c.v);
         let nodo;
         if (!esPub && c.sub === "Concertado religioso") {
-          const s = 6.0;
+          const s = 6.2;
           nodo = el("polygon", { points: `${x},${y - s} ${x + s},${y} ${x},${y + s} ${x - s},${y}`, fill, stroke: "#111", "stroke-width": 1.2, class: "punto-mapa" }, svg);
         } else {
-          nodo = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: esPub ? 4.8 : 5.6, fill, stroke: "#111", "stroke-width": 1.1, class: "punto-mapa" }, svg);
+          nodo = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: esPub ? 4.9 : 5.8, fill, stroke: "#111", "stroke-width": 1.1, class: "punto-mapa" }, svg);
         }
         const zona = c.grau ? "Grau de Castelló" : "Casco urbano";
+        const renTxt = c.ren != null ? `<br>Renta sección 2024: <b>${fmtN(c.ren)} €/pers.</b>` : "";
         bindTip(
           nodo,
-          `<b>${c.l}</b><br>${zona} (CP ${c.cp}) · ${c.sub}<br>Valenciano medio: <b>${fmt(c.v, 1)} %</b> (${c.n_cur} cursos)<br><i>Pulsa para ver curso a curso</i>`
+          `<b>${c.l}</b><br>${zona} (CP ${c.cp}) · ${c.sub}<br>Valenciano medio: <b>${fmt(c.v, 1)} %</b> (${c.n_cur} cursos)${renTxt}<br><i>Pulsa para ver curso a curso</i>`
         );
         if (o.alClicCentro) nodo.addEventListener("click", () => o.alClicCentro(c.c));
       });

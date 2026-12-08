@@ -11,8 +11,8 @@ def main() -> None:
     df_prov = pd.read_csv(DATA_PROC / "votos_por_provincia.csv")
     df_com = pd.read_csv(DATA_PROC / "votos_por_comarca.csv")
     df_mun_arm = pd.read_csv(DATA_PROC / "votos_por_localidad_armonizada.csv")
-    df_cen = pd.read_csv(DATA_PROC / "resultados_centros_cursos.csv")
-    df_cra = pd.read_csv(DATA_PROC / "resultados_cra_aularios.csv")
+    df_cen = pd.read_csv(DATA_PROC / "resultados_centros_cursos.csv", dtype={"cod_centro": str})
+    df_cra = pd.read_csv(DATA_PROC / "resultados_cra_aularios.csv", dtype={"cod_centro": str, "cod_aulario": str})
 
     # 1. Resumen autonómico y provincial
     tot_val = int(df_prov["votos_valenciano"].sum())
