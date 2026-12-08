@@ -313,21 +313,26 @@
     if (!cont || !items || !items.length) return;
     const ancho0 = medir(cont);
     const ancho = Math.min(ancho0, 740);
-    const alto = Math.round(ancho * 0.92);
+    const alto = Math.round(ancho * (o.propAlto || 0.92));
     const { svg } = lienzo(cont, alto, o.etiqueta, ancho);
     const { P } = proyectar(items, ancho, alto, 14);
     const modoRenta = o.variable === "renta";
+    const modoExt = o.variable === "ext";
     const rMin = o.rMin ?? 10500, rMax = o.rMax ?? 19000;
 
     items.forEach((d) => {
-      const fill = modoRenta ? colorRenta(d.ren, rMin, rMax) : colorVoto(d.v);
+      const fill = modoRenta
+        ? colorRenta(d.ren, rMin, rMax)
+        : modoExt
+        ? colorRenta(d.ext, o.eMin ?? 3, o.eMax ?? 35)
+        : colorVoto(d.v);
       const p = el(
         "path",
         {
           d: ringsToPath(d.r, P),
           fill,
           stroke: css("--fondo"),
-          "stroke-width": items.length > 100 ? 0.45 : 1.1,
+          "stroke-width": items.length > 100 ? 0.55 : 1.15,
           class: "poligono-mapa" + (o.alClic ? " clicable" : ""),
         },
         svg
@@ -337,7 +342,8 @@
           ? `<br>Valenciano: <b>${fmt(d.v, 1)} %</b> · Castellano: <b>${fmt(100 - d.v, 1)} %</b> (${fmtN(d.n)} votos)`
           : "<br>Sin votos propios en el resumen municipal";
       const renTxt = d.ren != null ? `<br>Renta neta media 2024: <b>${fmtN(d.ren)} €/persona</b>` : "";
-      bindTip(p, `<b>${d.l}</b> (${d.prov})${votoTxt}${renTxt}`);
+      const extTxt = d.ext != null ? `<br>Población extranjera 2024: <b>${fmt(d.ext, 1)} %</b>` : "";
+      bindTip(p, `<b>${d.l}</b> (${d.prov})${votoTxt}${renTxt}${extTxt}`);
       if (o.alClic && d.v != null) {
         p.addEventListener("click", () => o.alClic(d));
       }
@@ -351,6 +357,11 @@
         `<span>Menor renta (~11.000 €)</span>` +
         `<i class="barra-grad" style="background:linear-gradient(90deg,rgb(237,244,236),rgb(17,118,92))"></i>` +
         `<span>Mayor renta (~19.000 €+)</span>`;
+    } else if (modoExt) {
+      ley.innerHTML =
+        `<span>Menor % extranjera (~3 %)</span>` +
+        `<i class="barra-grad" style="background:linear-gradient(90deg,rgb(237,244,236),rgb(17,118,92))"></i>` +
+        `<span>Mayor % extranjera (~35 %+)</span>`;
     } else {
       ley.innerHTML =
         `<span>100 % Castellano</span>` +
@@ -518,5 +529,92 @@
     cont.prepend(ley);
   }
 
-  window.G = { apiladas, barras, grupos, lineas, mapaCV, mapaValencia, fmt, fmtN };
+  function mapaCastelloCiudad(cont, contorno, centros, o = {}) {
+    if (!cont || !contorno || !centros) return;
+    cont.innerHTML = "";
+    const grid = document.createElement("div");
+    grid.className = "dos";
+    const c1 = document.createElement("div");
+    const c2 = document.createElement("div");
+    grid.appendChild(c1);
+    grid.appendChild(c2);
+
+    const ley = document.createElement("div");
+    ley.className = "leyenda-escala";
+    ley.innerHTML =
+      `<span>0 % val. (100 % cast.)</span>` +
+      `<i class="barra-grad" style="background:linear-gradient(90deg,#eb6834,#e8e5de 50%,#2a78d6)"></i>` +
+      `<span>100 % valenciano · ◆ religioso · ● público / laico</span>`;
+    cont.appendChild(ley);
+    cont.appendChild(grid);
+
+    // Encuadre centrado en la zona habitada (casco urbano + Grau de Castelló)
+    const minX = -0.106, maxX = 0.032, minY = 39.954, maxY = 40.024;
+    const cosLat = Math.cos((39.988 * Math.PI) / 180);
+
+    const dibujarPanel = (panel, titulo, esPub) => {
+      const tit = document.createElement("p");
+      tit.className = "titulo-graf";
+      tit.style.margin = "4px 0 6px";
+      tit.textContent = titulo;
+      panel.appendChild(tit);
+      const box = document.createElement("div");
+      panel.appendChild(box);
+
+      const ancho = Math.min(medir(box), 420);
+      const wGeo = (maxX - minX) * cosLat;
+      const hGeo = maxY - minY;
+      const alto = Math.round(ancho * (hGeo / wGeo));
+      const { svg } = lienzo(box, alto, titulo, ancho);
+      const pad = 10;
+      const esc = Math.min((ancho - 2 * pad) / wGeo, (alto - 2 * pad) / hGeo);
+      const ox = (ancho - wGeo * esc) / 2;
+      const oy = (alto - hGeo * esc) / 2;
+      const P = (lon, lat) => [ox + (lon - minX) * cosLat * esc, alto - oy - (lat - minY) * esc];
+
+      // Recorte SVG para mostrar limpio el contorno municipal dentro del encuadre urbano + Grau
+      const clipId = "clip-cs-" + (esPub ? "pub" : "priv");
+      const defs = el("defs", {}, svg);
+      const cp = el("clipPath", { id: clipId }, defs);
+      el("rect", { x: 0, y: 0, width: ancho, height: alto, rx: 6 }, cp);
+
+      const gFondo = el("g", { "clip-path": `url(#${clipId})` }, svg);
+      el("rect", { x: 0, y: 0, width: ancho, height: alto, rx: 6, fill: css("--fondo-2"), "fill-opacity": 0.35 }, gFondo);
+      el(
+        "path",
+        { d: ringsToPath(contorno.rings, P), fill: css("--fondo-2"), stroke: css("--linea"), "stroke-width": 1.3 },
+        gFondo
+      );
+
+      const [ux, uy] = P(-0.045, 40.013);
+      const [gx, gy] = P(0.012, 39.987);
+      texto(gFondo, ux, uy, "Casco urbano", { class: "eje nota", "text-anchor": "middle" });
+      texto(gFondo, gx, gy, "Grau", { class: "eje nota", "text-anchor": "middle" });
+
+      centros.forEach((c) => {
+        if ((esPub && !c.pub) || (!esPub && c.pub)) return;
+        const [x, y] = P(c.lon, c.lat);
+        if (x < 0 || x > ancho || y < 0 || y > alto) return;
+        const fill = colorVoto(c.v);
+        let nodo;
+        if (!esPub && c.sub === "Concertado religioso") {
+          const s = 6.0;
+          nodo = el("polygon", { points: `${x},${y - s} ${x + s},${y} ${x},${y + s} ${x - s},${y}`, fill, stroke: "#111", "stroke-width": 1.2, class: "punto-mapa" }, svg);
+        } else {
+          nodo = el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: esPub ? 4.8 : 5.6, fill, stroke: "#111", "stroke-width": 1.1, class: "punto-mapa" }, svg);
+        }
+        const zona = c.grau ? "Grau de Castelló" : "Casco urbano";
+        bindTip(
+          nodo,
+          `<b>${c.l}</b><br>${zona} (CP ${c.cp}) · ${c.sub}<br>Valenciano medio: <b>${fmt(c.v, 1)} %</b> (${c.n_cur} cursos)<br><i>Pulsa para ver curso a curso</i>`
+        );
+        if (o.alClicCentro) nodo.addEventListener("click", () => o.alClicCentro(c.c));
+      });
+    };
+
+    dibujarPanel(c1, "Red pública (50 centros: 69,7 % ciudad · 74,9 % Grau)", true);
+    dibujarPanel(c2, "Privada / concertada (8 centros: 9,0 % relig. · 37,0 % laica)", false);
+  }
+
+  window.G = { apiladas, barras, grupos, lineas, mapaCV, mapaValencia, mapaCastelloCiudad, fmt, fmtN };
 })();

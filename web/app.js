@@ -15,6 +15,9 @@
   let estadoVlcModo = "dual";
   let estadoVlcZoom = "centro";
   let estadoVlcFondo = "renta";
+  let estadoCsMapaNivel = "comarcas";
+  let estadoCsMapaVar = "voto";
+  let estadoCsFiltroCentros = "todos";
   let estadoGrupoMixtas = "grandes";
   let estadoPolarizacion = "total";
   let estadoLineas = 3;
@@ -87,6 +90,84 @@
       fondo: estadoVlcFondo,
       etiqueta: "Mapa de distritos, barrios, renta y centros educativos de València ciudad",
       alClicCentro: (cod) => abrirCentro(cod, true),
+    });
+  }
+
+  function dibujarMapaCastelloProv() {
+    const items =
+      estadoCsMapaNivel === "municipios"
+        ? D.mapa_municipios.filter((d) => d.prov === "Castelló")
+        : D.mapa_comarcas.filter((d) => d.prov === "Castelló");
+    const varMapa = estadoCsMapaNivel === "comarcas" ? "voto" : estadoCsMapaVar;
+    const contVar = $("b-cs-mapa-var");
+    if (contVar) contVar.style.display = estadoCsMapaNivel === "municipios" ? "flex" : "none";
+    G.mapaCV($("g-mapa-cs"), items, {
+      variable: varMapa,
+      propAlto: 0.78,
+      etiqueta: "Mapa coroplético de la provincia de Castelló",
+      alClic:
+        estadoCsMapaNivel === "municipios"
+          ? (d) => {
+              const nom = d.l.toUpperCase();
+              const match = D.localidades.find((x) => norm(x[1]) === norm(nom));
+              if (match) abrirLocalidad(match[1], true);
+            }
+          : null,
+    });
+  }
+
+  function renderTablaCastelloCentros() {
+    const cont = $("tabla-cs-centros");
+    if (!cont || !D.castello) return;
+    let filas = D.castello.ciudad_centros.slice();
+    if (estadoCsFiltroCentros === "pub_urb") filas = filas.filter((c) => c.pub && !c.grau);
+    else if (estadoCsFiltroCentros === "grau") filas = filas.filter((c) => c.grau);
+    else if (estadoCsFiltroCentros === "relig") filas = filas.filter((c) => c.sub === "Concertado religioso");
+    else if (estadoCsFiltroCentros === "laico") filas = filas.filter((c) => !c.pub && c.sub !== "Concertado religioso");
+
+    let html =
+      '<table class="datos"><thead><tr><th>Centro en Castelló / Grau (pulsa para ver curso a curso)</th><th>Zona / CP</th><th>Tipo</th><th>Cursos</th><th>% Valenciano</th></tr></thead><tbody>';
+    filas.forEach((c) => {
+      html +=
+        `<tr class="clicable" data-cs-cod="${c.c}">` +
+        `<td><b>${c.l}</b> <span style="font-size:12px;color:var(--texto-2)">(${c.c})</span></td>` +
+        `<td>${c.grau ? "Grau" : "Urbano"} · ${c.cp}</td>` +
+        `<td><span class="insignia">${c.sub === "Concertado religioso" ? "Conc. religioso" : c.pub ? "Público" : "Conc. laico/coop."}</span></td>` +
+        `<td>${c.n_cur}</td>` +
+        `<td><b>${G.fmt(c.v, 1)} %</b><span class="minibarra"><span style="width:${c.v}%"></span></span></td></tr>`;
+    });
+    html += "</tbody></table>";
+    cont.innerHTML = html;
+    cont.querySelectorAll("tr[data-cs-cod]").forEach((tr) => {
+      tr.addEventListener("click", () => abrirCentro(tr.getAttribute("data-cs-cod"), true));
+    });
+  }
+
+  function dibujarSeccionCastello() {
+    if (!D.castello) return;
+    dibujarMapaCastelloProv();
+    G.apiladas($("g-cs-ciudades"), D.castello.ciudades15, {
+      izq: 185,
+      altoBarra: 19,
+      sep: 7,
+      etiqueta: "Resultados en las 15 localidades con más votos de la provincia de Castelló",
+    });
+    G.mapaCastelloCiudad($("g-mapa-cs-ciudad"), D.castello.ciudad_contorno, D.castello.ciudad_centros, {
+      alClicCentro: (cod) => abrirCentro(cod, true),
+    });
+    G.barras($("g-cs-subtipos"), D.castello.ciudad_subtipos, {
+      izq: 175,
+      max: 100,
+      paso: 25,
+      ref: 50,
+      nSufijo: " centros",
+      etiqueta: "Porcentaje medio de valenciano por tipo de centro en Castelló de la Plana",
+    });
+    G.grupos($("g-cs-cp"), D.castello.ciudad_cp, {
+      izq: 155,
+      max: 100,
+      colores: [0, 1],
+      etiqueta: "Red pública frente a privada-concertada por código postal en Castelló de la Plana",
     });
   }
 
@@ -508,6 +589,7 @@
       nSufijo: " votos",
       etiqueta: "Voto al valenciano por cuartil de población extranjera municipal",
     });
+    dibujarSeccionCastello();
     dibujarPolarizacion();
     G.barras($("g-pueblos-c"), D.pueblos_interior_c, {
       izq: 235,
@@ -538,6 +620,7 @@
     [
       ["voto", "% Voto valenciano / castellano"],
       ["renta", "Renta neta media 2024 (INE)"],
+      ["ext", "% Población extranjera (INE)"],
     ],
     estadoMapaVar,
     (k) => {
@@ -545,6 +628,52 @@
       dibujarMapaCV();
     },
     "Color:"
+  );
+
+  crearBotones(
+    "b-cs-mapa-nivel",
+    [
+      ["comarcas", "8 comarcas de Castelló"],
+      ["municipios", "135 municipios de Castelló"],
+    ],
+    estadoCsMapaNivel,
+    (k) => {
+      estadoCsMapaNivel = k;
+      dibujarMapaCastelloProv();
+    },
+    "Mapa:"
+  );
+
+  crearBotones(
+    "b-cs-mapa-var",
+    [
+      ["voto", "% Voto valenciano / castellano"],
+      ["renta", "Renta neta 2024 (INE)"],
+      ["ext", "% Población extranjera (INE)"],
+    ],
+    estadoCsMapaVar,
+    (k) => {
+      estadoCsMapaVar = k;
+      dibujarMapaCastelloProv();
+    },
+    "Color:"
+  );
+
+  crearBotones(
+    "b-cs-filtro-centros",
+    [
+      ["todos", "Todos los centros (58)"],
+      ["pub_urb", "Públicos casco urbano (45)"],
+      ["grau", "Grau de Castelló (5)"],
+      ["relig", "Concertados religiosos (4)"],
+      ["laico", "Concertados laicos / coop. (4)"],
+    ],
+    estadoCsFiltroCentros,
+    (k) => {
+      estadoCsFiltroCentros = k;
+      renderTablaCastelloCentros();
+    },
+    "Mostrar:"
   );
 
   crearBotones(
@@ -757,6 +886,7 @@
 
   dibujarTodo();
   actualizarSimulador();
+  renderTablaCastelloCentros();
   renderBuscador();
 
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", dibujarTodo);

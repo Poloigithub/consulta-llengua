@@ -406,6 +406,7 @@ def main() -> None:
     for f in mun_gj:
         m_info = mr_lookup.get(f["cod_ine"], {})
         rp = m_info.get("renta_persona")
+        ep = m_info.get("pct_extranjera")
         mapa_municipios.append({
             "c": f["cod_ine"],
             "l": f["nombre"],
@@ -413,6 +414,7 @@ def main() -> None:
             "v": round(float(m_info["pct_valenciano"]), 2) if pd.notna(m_info.get("pct_valenciano")) else None,
             "n": int(m_info["votos_totales"]) if pd.notna(m_info.get("votos_totales")) else 0,
             "ren": int(round(rp)) if pd.notna(rp) else None,
+            "ext": round(float(ep), 1) if pd.notna(ep) else None,
             "r": f["rings"],
         })
 
@@ -537,6 +539,129 @@ def main() -> None:
         for _, r in t_ext.iterrows()
     ]
 
+    # 11. Foco específico: Provincia de Castelló y Castelló de la Plana (+Grau)
+    cen_geo_all = pd.read_csv(DATA_PROC / "centros_geolocalizados.csv", dtype={"cod_centro": str, "codigo_postal": str})
+    cs_ciudades15 = []
+    for _, r in (
+        df_mun_arm[df_mun_arm["provincia"].str.contains("Castell")]
+        .sort_values("votos_totales", ascending=False)
+        .head(15)
+        .iterrows()
+    ):
+        cs_ciudades15.append({
+            "l": r["localidad"].title().replace("De ", "de ").replace("D'", "d'").replace("(La)", "(la)").replace("(L')", "(l')"),
+            "raw": r["localidad"],
+            "prov": "Castelló",
+            "v": round(float(r["pct_valenciano"]), 2),
+            "cas": round(float(r["pct_castellano"]), 2),
+            "votos_val": int(r["votos_valenciano"]),
+            "votos_cas": int(r["votos_castellano"]),
+            "n": int(r["votos_totales"]),
+            "destacar": r["localidad"] in ("CASTELLÓ DE LA PLANA", "GRAU DE CASTELLÓ", "BETXÍ"),
+        })
+
+    cs_prov_subtipos = []
+    cs_geo_prov = cen_geo_all[cen_geo_all["provincia"] == "Castelló"]
+    for st_nom, g in cs_geo_prov.groupby("subtipo_centro"):
+        cs_prov_subtipos.append({
+            "l": f"{st_nom} ({len(g)})",
+            "v": round(float(g["media_val"].mean()), 2),
+            "n": int(len(g)),
+            "col": 0 if g["media_val"].mean() >= 50 else 1,
+        })
+    cs_prov_subtipos.sort(key=lambda x: -x["v"])
+
+    # Castelló de la Plana (+Grau): 58 centros, contorno continental, subtipos y códigos postales
+    cas_contorno = json.loads((raw_soc / "castello_ciudad_contorno.json").read_text(encoding="utf-8"))
+    ids_cas = df_cen[df_cen["localidad_original"].isin(["CASTELLÓ DE LA PLANA", "CASTELLÓN DE LA PLANA", "GRAU DE CASTELLÓ"])]["cod_centro"].unique()
+    ids_grau = set(df_cen[df_cen["localidad_original"] == "GRAU DE CASTELLÓ"]["cod_centro"].unique())
+    cas_geo = cen_geo_all[cen_geo_all["cod_centro"].isin(ids_cas)].copy()
+
+    # Coordenada de respaldo para la Sección del IES Matilde Salvador (mismo recinto/hospital o IES matriz 12005261)
+    matilde = cas_geo[cas_geo["cod_centro"] == "12005261"]
+    if len(matilde):
+        m_lon, m_lat = float(matilde.iloc[0]["longitud"]), float(matilde.iloc[0]["latitud"])
+        cas_geo.loc[cas_geo["longitud"].isna(), "longitud"] = m_lon + 0.001
+        cas_geo.loc[cas_geo["latitud"].isna(), "latitud"] = m_lat + 0.001
+        cas_geo.loc[cas_geo["codigo_postal"].isna(), "codigo_postal"] = "12005"
+
+    cas_geo["es_grau"] = cas_geo["cod_centro"].isin(ids_grau)
+
+    cas_subtipos = [
+        {
+            "l": "Público · Grau (5)",
+            "v": round(float(cas_geo[cas_geo["es_grau"]]["media_val"].mean()), 2),
+            "n": 5,
+            "col": 0,
+        },
+        {
+            "l": "Público · Casco urbano (45)",
+            "v": round(float(cas_geo[(~cas_geo["es_grau"]) & (cas_geo["titularidad"] == "Público")]["media_val"].mean()), 2),
+            "n": 45,
+            "col": 0,
+        },
+        {
+            "l": "Concertado laico / coop. (4)",
+            "v": round(float(cas_geo[cas_geo["subtipo_centro"].isin(["Cooperativa de enseñanza", "Otro privado/concertado"])]["media_val"].mean()), 2),
+            "n": 4,
+            "col": 1,
+        },
+        {
+            "l": "Concertado religioso (4)",
+            "v": round(float(cas_geo[cas_geo["subtipo_centro"] == "Concertado religioso"]["media_val"].mean()), 2),
+            "n": 4,
+            "col": 1,
+        },
+    ]
+
+    cps_orden = ["12100", "12003", "12006", "12005", "12004", "12002", "12001"]
+    etq_cp = {
+        "12100": "12100 (Grau)",
+        "12001": "12001 (Centro)",
+        "12002": "12002 (Centro-Oeste)",
+        "12003": "12003 (Este / Rafalafena)",
+        "12004": "12004 (Norte / Tombatossals)",
+        "12005": "12005 (Sur / Sensal)",
+        "12006": "12006 (Oeste / Raval-UJI)",
+    }
+    cas_cp = {
+        "categorias": [],
+        "series": [
+            {"nombre": "Red pública", "valores": []},
+            {"nombre": "Privada / concertada", "valores": []},
+        ],
+    }
+    for cp in cps_orden:
+        sub_cp = cas_geo[cas_geo["codigo_postal"] == cp]
+        if not len(sub_cp):
+            continue
+        pub_cp = sub_cp[sub_cp["titularidad"] == "Público"]
+        priv_cp = sub_cp[sub_cp["titularidad"] != "Público"]
+        cas_cp["categorias"].append(etq_cp.get(cp, cp))
+        cas_cp["series"][0]["valores"].append({
+            "v": round(float(pub_cp["media_val"].mean()), 1) if len(pub_cp) else None,
+            "n": int(len(pub_cp)),
+        })
+        cas_cp["series"][1]["valores"].append({
+            "v": round(float(priv_cp["media_val"].mean()), 1) if len(priv_cp) else None,
+            "n": int(len(priv_cp)),
+        })
+
+    cas_centros_mapa = []
+    for _, r in cas_geo.sort_values("media_val", ascending=False).iterrows():
+        cas_centros_mapa.append({
+            "c": r["cod_centro"],
+            "l": r["nombre"],
+            "cp": str(r["codigo_postal"] or ""),
+            "grau": 1 if r["es_grau"] else 0,
+            "pub": 1 if r["titularidad"] == "Público" else 0,
+            "sub": r["subtipo_centro"],
+            "n_cur": int(r["n_cursos"]),
+            "lon": round(float(r["longitud"]), 5),
+            "lat": round(float(r["latitud"]), 5),
+            "v": round(float(r["media_val"]), 1),
+        })
+
     datos = {
         "resumen": {
             "votos_val": tot_val,
@@ -578,6 +703,14 @@ def main() -> None:
         "cv_renta_cuartiles": cv_renta_cuartiles,
         "subtipo_centros": subtipo_centros,
         "cv_extranjera_cuartiles": cv_extranjera_cuartiles,
+        "castello": {
+            "ciudades15": cs_ciudades15,
+            "prov_subtipos": cs_prov_subtipos,
+            "ciudad_contorno": cas_contorno,
+            "ciudad_subtipos": cas_subtipos,
+            "ciudad_cp": cas_cp,
+            "ciudad_centros": cas_centros_mapa,
+        },
     }
 
     contenido = "/* Generado automáticamente por src/04_web.py — no editar a mano. */\nwindow.DATOS = " + json.dumps(

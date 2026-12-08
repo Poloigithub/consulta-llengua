@@ -339,7 +339,44 @@ def main() -> None:
         "Fuente: INE ADRH Indicadores demográficos 2024 (455 municipios).",
     )
 
-    print("Generadas 14 tablas analíticas (CSV + Markdown) en output/tablas/.")
+    # 15. Foco provincia de Castelló: 15 principales localidades
+    t_cs15 = (
+        df_mun_arm[df_mun_arm["provincia"].str.contains("Castell")]
+        .sort_values("votos_totales", ascending=False)
+        .head(15)[["localidad", "votos_valenciano", "votos_castellano", "votos_totales", "pct_valenciano", "pct_castellano"]]
+        .reset_index(drop=True)
+    )
+    guardar_tabla(
+        t_cs15,
+        "15_castello_principales_localidades",
+        "Provincia de Castelló: resultados en las 15 localidades con más votos emitidos",
+        "Fuente: `Resum_municipis_GVA.pdf` armonizado. Betxí (45,0 % valenciano) es la única gran localidad de predominio valenciano de la provincia con mayoría en castellano debido a la ubicación en su término de dos centros concertados supracomarcales (Torrenova 1,8 % y Miralvent 4,3 %, frente al 92,8 % y 88,1 % de sus centros públicos).",
+    )
+
+    # 16. Castelló de la Plana (+Grau): desglose de sus 58 centros por zona y subtipo jurídico
+    ids_cas = df_cen[df_cen["localidad_original"].isin(["CASTELLÓ DE LA PLANA", "CASTELLÓN DE LA PLANA", "GRAU DE CASTELLÓ"])]["cod_centro"].unique()
+    ids_grau = set(df_cen[df_cen["localidad_original"] == "GRAU DE CASTELLÓ"]["cod_centro"].unique())
+    cas_geo = cen_geo[cen_geo["cod_centro"].isin(ids_cas)].copy()
+    cas_geo["zona"] = cas_geo["cod_centro"].apply(lambda c: "Grau de Castelló" if c in ids_grau else "Casco urbano")
+    t_cas_sub = (
+        cas_geo.groupby(["zona", "subtipo_centro"], as_index=False)
+        .agg(
+            n_centros=("cod_centro", "count"),
+            media_pct_val=("media_val", lambda s: round(s.mean(), 2)),
+            mediana_pct_val=("media_val", lambda s: round(s.median(), 2)),
+            min_pct_val=("media_val", lambda s: round(s.min(), 2)),
+            max_pct_val=("media_val", lambda s: round(s.max(), 2)),
+        )
+        .sort_values(["zona", "media_pct_val"], ascending=[True, False])
+    )
+    guardar_tabla(
+        t_cas_sub,
+        "16_castello_plana_redes",
+        "Castelló de la Plana y Grau: resultados de sus 58 centros por zona y subtipo jurídico",
+        "En el casco urbano, la red pública promedia un 69,65 % de valenciano (45 centros) frente al 9,00 % de los 4 concertados religiosos (+60,65 puntos de brecha).",
+    )
+
+    print("Generadas 16 tablas analíticas (CSV + Markdown) en output/tablas/.")
 
 
 if __name__ == "__main__":

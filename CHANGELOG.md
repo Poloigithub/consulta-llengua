@@ -4,6 +4,11 @@
 
 ## 2026-12-08
 
+### Nueva sección interactiva en la web: foco en la provincia de Castelló y Castelló de la Plana
+- **Sección 7 en `web/` (`#castello`):** mapa coroplético exclusivo de la provincia de Castelló (8 comarcas y 135 municipios alternando voto, renta 2024 y `% población extranjera`, con recorte de los islotes de las Columbretes para maximizar la escala continental), ranking de las 15 mayores localidades con análisis del «caso Betxí» (movilidad escolar hacia centros concertados supracomarcales), **doble mapa espacial de los 58 centros de Castelló de la Plana y el Grau** (*Red pública* vs. *Privada/concertada*), gráficos por subtipo jurídico y código postal (`12001`–`12006` y `12100`) y tabla interactiva filtrable de los 58 centros conectada a las fichas curso a curso.
+- Nuevas tablas analíticas `15_castello_principales_localidades` y `16_castello_plana_redes` e incorporación al informe en `output/informe.md`.
+- Limpieza de ficheros laterales `.metadata.json` y duplicados temporales en el repositorio.
+
 ### Rediseño del mapa de València, cooperativas de enseñanza y demografía INE 2024
 - **Nuevo mapa dual de València ciudad (`web/graficos.js`, `web/app.js`):** dos mapas lado a lado (*Red pública* vs. *Privada/concertada*) sobre contorno neutro sin mezclar escalas de color, más vistas coropléticas limpias por **19 distritos** (con etiquetas numéricas) y por **88 barrios** para renta, voto público, voto concertado, brecha y `% población extranjera`.
 - **Nuevos cruces de variables (`src/01b_socioeconomico.py`, `src/02_analisis_tablas.py`):**

@@ -33,8 +33,9 @@
   <a href="#titularidad">4. Pública y concertada</a>
   <a href="#etapas">5. De Infantil a ESO</a>
   <a href="#barrios">6. Renta y barrios</a>
-  <a href="#aulas">7. Aulas y Anexo I</a>
-  <a href="#buscador">8. Buscador</a>
+  <a href="#castello">7. Foco Castelló</a>
+  <a href="#aulas">8. Aulas y Anexo I</a>
+  <a href="#buscador">9. Buscador</a>
   <a href="#metodo">Metodología</a>
 </nav>
 <main>
@@ -174,8 +175,55 @@
 <p class="nota">Izquierda: promedio por centro según su titularidad en el Registro GVA. Derecha: voto ponderado en 455 municipios según el % de población extranjera (INE 2024).</p>
 </section>
 
+<section id="castello">
+<h2><span class="num">7.</span>Foco territorial: la provincia de Castelló y Castelló de la Plana</h2>
+<p class="entradilla">Castelló es la provincia con mayor apoyo al valenciano (70,5 %) y su capital es la única gran urbe de más de 10.000 votos de toda la Comunitat Valenciana donde el valenciano es mayoritario (60,7 % en el casco urbano y 61,9 % con el Grau), aunque con una brecha interna de más de 60 puntos entre su escuela pública y su concertada religiosa.</p>
+
+<div class="cifras">
+  <div class="cifra"><b class="val">70,50 %</b><span>Provincia · 29.724 de 42.159 votos</span></div>
+  <div class="cifra"><b class="val">61,90 %</b><span>Castelló + Grau (60,7 % casco urbano)</span></div>
+  <div class="cifra"><b>+60,7 p.</b><span>Pública urbana (69,7 %) vs. relig. (9,0 %)</span></div>
+  <div class="cifra"><b>80 / 103</b><span>Localidades con mayoría valenciana</span></div>
+</div>
+
+<h3>Mapa provincial de Castelló: del 95 % del Maestrat y Els Ports al interior castellanohablante</h3>
+<p>A diferencia de Alicante o de la ciudad de València, en los 95 municipios castellonenses con datos del INE 2024 <b>ni la renta neta por persona (<i>r</i> = −0,01) ni el porcentaje de población extranjera (<i>r</i> = +0,06) explican las diferencias municipales</b>: el mapa provincial sigue con precisión el predominio lingüístico histórico y la titularidad de los centros.</p>
+<div class="botones" id="b-cs-mapa-nivel" role="group" aria-label="Nivel del mapa de Castelló"></div>
+<div class="botones" id="b-cs-mapa-var" role="group" aria-label="Variable del mapa de Castelló" style="display:none"></div>
+<div class="grafico" id="g-mapa-cs"></div>
+<p class="nota">Cartografía oficial del ICV (sin los islotes de las Columbretes para maximizar la escala continental). En la vista municipal, pulsa cualquier municipio para abrir todos sus centros abajo.</p>
+
+<h3>Las 15 localidades con más votos de la provincia y la explicación del «caso Betxí»</h3>
+<p>Grandes núcleos como <b>la Vall d'Uixó (89,1 %)</b>, <b>Onda (81,4 %)</b>, <b>Vinaròs (80,7 %)</b>, <b>Benicarló (79,2 %)</b>, <b>Almassora (78,8 %)</b>, <b>Vila-real (77,6 %)</b> o <b>Nules (75,9 %)</b> superan las tres cuartas partes de votos en valenciano, mientras <b>Castelló de la Plana (60,7 %)</b> y <b>Borriana (60,5 %)</b> rondan seis de cada diez.</p>
+<div class="grafico" id="g-cs-ciudades"></div>
+<div class="nota-metodo"><b>Por qué Betxí (45,0 %) aparece en mayoría castellana en mitad de La Plana Baixa.</b> Es el ejemplo más claro de cómo la movilidad escolar inter-municipal puede distorsionar el dato agregado de un municipio: los centros públicos de Betxí votan masivamente valenciano —<b>92,8 %</b> en el <i>CEIP Cervantes-Dualde</i> y <b>88,1 %</b> en el <i>IES de Betxí</i>—, pero dentro de su término municipal se ubican dos centros privados-concertados de captación supracomarcal (<i>Torrenova</i>, <b>1,8 %</b>, y <i>Miralvent</i>, <b>4,3 %</b>) cuyo alumnado procede de toda la Plana e inclina el cómputo total de la localidad (414 frente a 506 votos).</div>
+
+<h3>Castelló de la Plana y el Grau al detalle (58 centros educativos)</h3>
+<p>Sumando las dos grafías administrativas en que la Conselleria dividió el casco urbano (<code>CASTELLÓ DE LA PLANA</code>: 9.266 votos, 60,96 %; <code>CASTELLÓN DE LA PLANA</code>: 3.262 votos, 59,96 %) se obtienen <b>12.528 votos y un 60,70 % de valenciano</b>; al añadir el distrito marítimo del <b>Grau de Castelló</b> (828 votos, <b>80,07 %</b>), el municipio completo suma <b>13.356 votos (61,90 % valenciano)</b>.</p>
+<p class="titulo-graf">Mapa de los 58 centros de Castelló de la Plana y el Grau: pública frente a privada-concertada</p>
+<div class="grafico" id="g-mapa-cs-ciudad"></div>
+<p class="nota">En el panel derecho, los rombos (◆) señalan los 4 colegios concertados religiosos y los círculos (●) los 4 concertados/privados laicos o cooperativas. Pulsa cualquier centro para ver su gráfico curso a curso.</p>
+
+<div class="dos">
+  <div>
+    <p class="titulo-graf">Castelló ciudad por tipo de centro</p>
+    <div class="grafico" id="g-cs-subtipos"></div>
+  </div>
+  <div>
+    <p class="titulo-graf">Por código postal y red escolar</p>
+    <div class="grafico" id="g-cs-cp"></div>
+  </div>
+</div>
+<p class="nota">En los códigos postales <code>12004</code> y <code>12005</code>, los colegios públicos promedian un 65,6 % y 71,1 % de valenciano mientras los concertados religiosos del mismo distrito postal quedan en el 4,4 % y 5,7 %.</p>
+
+<h3>Explora los 58 centros de Castelló de la Plana</h3>
+<p>Seis colegios públicos superan el 90 % de valenciano (<i>Enriqueta Agut</i> 96,3 %, <i>Enric Soler i Godes</i> 92,8 %, <i>Tombatossals</i> 92,6 %, <i>Bernat Artola</i> 91,6 %, <i>Censal</i> 91,6 % e <i>Isabel Ferrer</i> 90,9 %). En el extremo opuesto figuran los cuatro concertados religiosos (<i>Mater Dei</i> 2,5 %, <i>Madre Vedruna Sagrado Corazón</i> 5,7 %, <i>Consolación</i> 6,2 % y <i>Escuelas Pías</i> 21,6 %) y una única excepción pública: el <i>CEIP Maestro Carlos Selma</i> (0,0 % valenciano, seguido a distancia por <i>Cervantes</i> con 28,4 % y <i>Guitarrista Tárrega</i> con 30,6 %).</p>
+<div class="botones" id="b-cs-filtro-centros" role="group" aria-label="Filtrar centros de Castelló de la Plana"></div>
+<div class="tabla-scroll" id="tabla-cs-centros"></div>
+</section>
+
 <section id="aulas">
-<h2><span class="num">7.</span>Qué ocurre dentro de las aulas: Anexo I y escuela rural (CRA)</h2>
+<h2><span class="num">8.</span>Qué ocurre dentro de las aulas: Anexo I y escuela rural (CRA)</h2>
 <p class="entradilla">En los municipios de predominio lingüístico valenciano, los porcentajes de cada nivel se traducen en aulas concretas mediante la tabla del Anexo I de la Ley 1/2024. Casi la mitad de los cursos superan el 87,5 % a favor de una lengua, mientras un 29 % se sitúa en la franja de reparto entre el 25 % y el 75 %.</p>
 <div class="botones" id="b-polarizacion" role="group" aria-label="Red escolar"></div>
 <p class="titulo-graf">Distribución de los cursos según los tramos de umbral del Anexo I (%)</p>
@@ -207,7 +255,7 @@
 </section>
 
 <section id="buscador">
-<h2><span class="num">8.</span>Explorador interactivo de localidades y centros educativos</h2>
+<h2><span class="num">9.</span>Explorador interactivo de localidades y centros educativos</h2>
 <p class="entradilla">Pulsa sobre cualquiera de las 530 localidades para comparar en un gráfico todos sus colegios e institutos, o pulsa sobre cualquiera de los 1.753 centros para ver su desglose curso a curso de Infantil a ESO.</p>
 <div class="botones" id="b-ejemplos-rapidos" role="group" aria-label="Acceso rápido a localidades"></div>
 <div id="ficha-explorador"></div>
