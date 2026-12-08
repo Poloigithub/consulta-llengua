@@ -263,6 +263,14 @@
         colores: [3, 0],
         etiqueta: "Brecha entre escuela pública y concertada en barrios bajo y sobre la mediana de renta",
       });
+    } else if (estadoTijera4c === "vlc_q4") {
+      if (tit) tit.textContent = "València ciudad (209 centros): voto al valenciano por cuartil de renta de la sección censal";
+      G.grupos($("g-tijera-4c"), D.vlc_cuartiles_renta, {
+        izq: 215,
+        max: 80,
+        colores: [0, 1],
+        etiqueta: "Voto al valenciano por cuartil de renta de sección censal y red en València ciudad",
+      });
     } else {
       const infoC = D.tijera_4ciudades.ciudades[estadoTijera4c];
       if (!infoC) return;
@@ -720,12 +728,6 @@
       sep: 8,
       etiqueta: "Voto por cuartil de renta neta municipal (INE 2024)",
     });
-    G.grupos($("g-vlc-renta"), D.vlc_cuartiles_renta, {
-      izq: 215,
-      max: 80,
-      colores: [0, 1],
-      etiqueta: "Voto al valenciano por cuartil de renta de sección censal y red en València ciudad",
-    });
     dibujarTijera4c();
     dibujarMapaVlc();
     G.barras($("g-subtipos"), D.subtipo_centros, {
@@ -744,8 +746,8 @@
       nSufijo: " votos",
       etiqueta: "Voto al valenciano por cuartil de población extranjera municipal",
     });
-    dibujarSeccionCastello();
     dibujarSeccionIdeologia();
+    dibujarSeccionCastello();
     dibujarPolarizacion();
     G.barras($("g-pueblos-c"), D.pueblos_interior_c, {
       izq: 235,
@@ -840,8 +842,8 @@
   crearBotones(
     "b-tijera-4c",
     [
-      ["brechas", "Comparativa de las 4 ciudades (brechas)"],
-      ["vlc", "València (209)"],
+      ["brechas", "Comparativa 4 ciudades (brechas)"],
+      ["vlc_q4", "València · 4 cuartiles (209)"],
       ["cs", "Castelló de la Plana (57)"],
       ["elx", "Elx (72)"],
       ["alc", "Alacant (98)"],
@@ -851,7 +853,7 @@
       estadoTijera4c = k;
       dibujarTijera4c();
     },
-    "Ciudad:"
+    "Vista:"
   );
 
   crearBotones(

@@ -128,17 +128,7 @@ El cruce espacial de los **1.728 centros geolocalizados** con su sección censal
 
 ---
 
-## 8. Foco territorial: la provincia de Castelló y Castelló de la Plana
-
-**Idea clave:** *Castelló es el gran bastión urbano y provincial del valenciano (70,5 % en la provincia y 61,9 % en su capital con el Grau), pero reproduce puertas adentro la mayor polarización por tipo de centro: casi 70 % en sus colegios públicos frente al 9 % en sus cuatro concertados religiosos.*
-
-- **Provincia de Castelló ([tabla 15](tablas/15_castello_principales_localidades.md)):** el valenciano vence en **80 de las 103 localidades (77,7 %)** y supera el 75 % tanto en la costa norte (*Vinaròs* 80,7 %, *Benicarló* 79,2 %) como en el cinturón cerámico de La Plana (*la Vall d'Uixó* 89,1 %, *Onda* 81,4 %, *Almassora* 78,8 %, *Vila-real* 77,6 %, *Nules* 75,9 %). A diferencia de Alicante, ni la renta municipal (*r* = −0,01) ni el porcentaje de población extranjera (*r* = +0,06) alteran el voto.
-- **Por qué *Betxí* (45,0 %) parece una isla castellanohablante en La Plana Baixa:** es un efecto puro de movilidad escolar. Sus dos centros públicos votan masivamente valenciano (*CEIP Cervantes-Dualde* **92,8 %** e *IES de Betxí* **88,1 %**), pero en su término se ubican dos centros concertados de captación supracomarcal (*Torrenova* **1,8 %** y *Miralvent* **4,3 %**) a los que acuden familias de otros municipios de la Plana.
-- **Castelló de la Plana y el Grau (58 centros, [tabla 16](tablas/16_castello_plana_redes.md)):** suma **12.528 votos (60,70 % valenciano)** en el casco urbano y **828 votos (80,07 %)** en el *Grau de Castelló* (**61,90 %** municipal conjunto). Mientras sus 45 centros públicos urbanos promedian **69,65 %** (74,92 % los 5 del Grau) y los 4 concertados laicos/cooperativa un **36,98 %**, los 4 concertados religiosos quedan en el **9,00 %** (+60,65 puntos de diferencia).
-
----
-
-## 9. Ideología (Les Corts 2023) y conocimiento real del idioma: el voto transversal
+## 8. Ideología (Les Corts 2023) y conocimiento real del idioma: el voto transversal
 
 **Idea clave:** *La lengua escolar no se reduce a bloques partidistas: en más de la mitad de los municipios donde ganaron PP y Vox en 2023, las familias eligieron mayoritariamente el valenciano en 2025. Además, el voto autonómico al valenciano (50,53 %) coincide casi al decimal con quienes declaran saber hablarlo en el Censo (51,18 %).*
 
@@ -151,3 +141,13 @@ Al cruzar los 459 municipios con los resultados de las **Elecciones a Les Corts 
    - **Apuesta educativa por encima del uso hablado:** en 18 de las 33 comarcas más familias eligen el valenciano para la escuela de las que hoy lo hablan activamente, sobre todo en comarcas interiores y costeras receptoras de nueva población —*La Serranía* (25,7 % lo habla → **52,0 % lo vota**, +26,3 p.), *Camp de Morvedre* (+19,8 p.), *Rincón de Ademuz* (+19,2 p.), *Marina Alta* (+18,2 p.), *Marina Baixa* (+15,7 p.) o *L'Horta Sud* (+11,4 p.)—.
    - **Retracción en las dos grandes capitales:** en **València ciudad** (48,5 % sabe hablarlo → **36,1 %** lo elige, −12,3 p.) y en **L'Alacantí** (36,8 % → **24,4 %**, −12,4 p.), una parte de la población que sí sabe hablar valenciano opta por el castellano como lengua principal escolar.
 3. **Competencia escolar frente a lengua vehicular en las 15 ciudades > 50.000 habitantes (`INE ECEPOV 2021`):** cuando se incluye también a quienes hablan valenciano *«con dificultad»* gracias al paso por la escuela (entre el 56 % y el 91 % de los castellanohablantes urbanos), ciudades medias como **Sagunt** (76,2 % → 68,7 % voto), **Vila-real** (86,7 % → 77,6 %), **Benidorm** (56,5 % → 46,7 %) o **Gandia** (82,1 % → 70,8 %) convierten casi todo ese capital lingüístico en elección escolar, mientras en **València**, **Alacant**, **Sant Vicent del Raspeig** o **Elda** la distancia supera los 40 puntos.
+
+---
+
+## 9. Foco territorial: la provincia de Castelló y Castelló de la Plana
+
+**Idea clave:** *Castelló es el gran bastión urbano y provincial del valenciano (70,5 % en la provincia y 61,9 % en su capital con el Grau), pero reproduce puertas adentro la mayor polarización por tipo de centro: casi 70 % en sus colegios públicos frente al 9 % en sus cuatro concertados religiosos.*
+
+- **Provincia de Castelló ([tabla 15](tablas/15_castello_principales_localidades.md)):** el valenciano vence en **80 de las 103 localidades (77,7 %)** y supera el 75 % tanto en la costa norte (*Vinaròs* 80,7 %, *Benicarló* 79,2 %) como en el cinturón cerámico de La Plana (*la Vall d'Uixó* 89,1 %, *Onda* 81,4 %, *Almassora* 78,8 %, *Vila-real* 77,6 %, *Nules* 75,9 %). A diferencia de Alicante, ni la renta municipal (*r* = −0,01) ni el porcentaje de población extranjera (*r* = +0,06) alteran el voto.
+- **Por qué *Betxí* (45,0 %) parece una isla castellanohablante en La Plana Baixa:** es un efecto puro de movilidad escolar. Sus dos centros públicos votan masivamente valenciano (*CEIP Cervantes-Dualde* **92,8 %** e *IES de Betxí* **88,1 %**), pero en su término se ubican dos centros concertados de captación supracomarcal (*Torrenova* **1,8 %** y *Miralvent* **4,3 %**) a los que acuden familias de otros municipios de la Plana.
+- **Castelló de la Plana y el Grau (58 centros, [tabla 16](tablas/16_castello_plana_redes.md)):** suma **12.528 votos (60,70 % valenciano)** en el casco urbano y **828 votos (80,07 %)** en el *Grau de Castelló* (**61,90 %** municipal conjunto). Mientras sus 45 centros públicos urbanos promedian **69,65 %** (74,92 % los 5 del Grau) y los 4 concertados laicos/cooperativa un **36,98 %**, los 4 concertados religiosos quedan en el **9,00 %** (+60,65 puntos de diferencia).
